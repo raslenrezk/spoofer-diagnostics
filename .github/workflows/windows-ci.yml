@@ -30,6 +30,14 @@ jobs:
       - name: Verify executable exists
         run: if (!(Test-Path "dist\SpooferDiagnostics\SpooferDiagnostics.exe")) { throw "Expected GUI executable was not produced" }
         shell: pwsh
+      - name: Smoke-test packaged GUI startup
+        shell: pwsh
+        run: |
+          $app = Start-Process -FilePath "dist\\SpooferDiagnostics\\SpooferDiagnostics.exe" -PassThru
+          Start-Sleep -Seconds 5
+          $app.Refresh()
+          if ($app.HasExited) { throw "Packaged desktop application exited during startup (exit code $($app.ExitCode))" }
+          Stop-Process -Id $app.Id -Force
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
         with:
