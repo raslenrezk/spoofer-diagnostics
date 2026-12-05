@@ -1,7 +1,34 @@
-# Build a portable Windows GUI executable. Run from the repository root.
+# Build and verify a portable Windows GUI executable. Run from the repository root.
 $ErrorActionPreference = "Stop"
-py -3.11 -m venv .venv
-& .\.venv\Scripts\python.exe -m pip install --upgrade pip
-& .\.venv\Scripts\python.exe -m pip install -e ".[build]"
-& .\.venv\Scripts\python.exe -m PyInstaller --noconfirm --clean --windowed --name "SpooferDiagnostics" --collect-all hwdiag src\hwdiag\__main__.py
-Write-Host "Build complete: dist\SpooferDiagnostics\SpooferDiagnostics.exe"
+$Python = (Get-Command py -ErrorAction Stop).Source
+
+if (Test-Path ".venv") {
+    Write-Host "Reusing existing .venv"
+} else {
+    & $Python -3.11 -m venv .venv
+    if ($LASTEXITCODE -ne 0) { throw "Python virtual environment creation failed ($LASTEXITCODE)" }
+}
+
+$VenvPython = Join-Path (Get-Location) ".venv\Scripts\python.exe"
+if (-not (Test-Path $VenvPython)) { throw "Virtual environment Python was not created." }
+
+& $VenvPython -m pip install --upgrade pip
+if ($LASTEXITCODE -ne 0) { throw "pip upgrade failed ($LASTEXITCODE)" }
+& $VenvPython -m pip install -e ".[build]"
+if ($LASTEXITCODE -ne 0) { throw "Project/build dependency installation failed ($LASTEXITCODE)" }
+
+& $VenvPython -m unittest discover -s tests -v
+if ($LASTEXITCODE -ne 0) { throw "Unit tests failed ($LASTEXITCODE)" }
+
+if (Test-Path "build") { Remove-Item "build" -Recurse -Force }
+if (Test-Path "dist\SpooferDiagnostics") { Remove-Item "dist\SpooferDiagnostics" -Recurse -Force }
+
+& $VenvPython -m PyInstaller --noconfirm --clean --windowed --name "SpooferDiagnostics" --collect-all hwdiag src\hwdiag\__main__.py
+if ($LASTEXITCODE -ne 0) { throw "PyInstaller build failed ($LASTEXITCODE)" }
+
+$Executable = Join-Path (Get-Location) "dist\SpooferDiagnostics\SpooferDiagnostics.exe"
+if (-not (Test-Path $Executable)) { throw "Expected executable was not produced: $Executable" }
+
+Write-Host "Build and tests passed."
+Write-Host "Portable application: dist\SpooferDiagnostics\"
+Write-Host "Distribute the complete folder, not the EXE by itself."
