@@ -24,10 +24,13 @@ class SpooferDiagnosticsApp:
         self.root.minsize(820, 580)
         self.root.configure(bg="#101722")
         self.report: dict[str, Any] | None = None
+        self._scan_active = False
+        self._closing = False
         self._build_style()
         self._build_layout()
         self._show_history()
-        self.root.after(500, self.scan)
+        self.root.protocol("WM_DELETE_WINDOW", self._on_close)
+        self.root.after(350, self.scan)
 
     def _build_style(self) -> None:
         style = ttk.Style()
@@ -64,8 +67,11 @@ class SpooferDiagnosticsApp:
         self.scan_button.pack(side="right", padx=(12, 0))
 
         self.status_var = tk.StringVar(value="Ready")
-        status = ttk.Label(self.root, textvariable=self.status_var, style="Muted.TLabel", padding=(24, 4))
-        status.pack(fill="x")
+        status_row = ttk.Frame(self.root, padding=(24, 2, 24, 6))
+        status_row.pack(fill="x")
+        ttk.Label(status_row, textvariable=self.status_var, style="Muted.TLabel").pack(side="left")
+        self.progress = ttk.Progressbar(status_row, mode="indeterminate", length=150)
+        self.progress.pack(side="right")
 
         self.tabs = ttk.Notebook(self.root)
         self.tabs.pack(fill="both", expand=True, padx=20, pady=(8, 16))
