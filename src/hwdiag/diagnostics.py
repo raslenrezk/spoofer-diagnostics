@@ -46,6 +46,31 @@ def run_checks(inventory: dict[str, Any]) -> list[dict[str, str]]:
     else:
         add("Graphics adapter(s)", "INFO", "No graphics adapter details were returned.")
 
+    device_issues = inventory.get("device_issues") or []
+    if device_issues:
+        add("Windows device-manager status", "WARNING",
+            f"{len(device_issues)} device(s) report a Configuration Manager error.")
+        for device in device_issues[:20]:
+            add("Device issue", "WARNING",
+                f"{device.get('Name', 'Unknown device')}: error code "
+                f"{device.get('ConfigManagerErrorCode', 'unknown')}")
+    else:
+        add("Windows device-manager status", "OK" if inventory.get("source") == "windows_cim" else "INFO",
+            "No devices with a reported Configuration Manager error were returned."
+            if inventory.get("source") == "windows_cim" else "Device Manager checks require Windows CIM.")
+
+    volumes = inventory.get("volumes") or []
+    for volume in volumes:
+        size, free = volume.get("Size"), volume.get("FreeSpace")
+        if isinstance(size, (int, float)) and size > 0 and isinstance(free, (int, float)):
+            free_percent = free / size * 100
+            drive = volume.get("DeviceID", "Volume")
+            status = "WARNING" if free_percent < 10 else "OK"
+            add(f"Storage space — {drive}", status,
+                f"{free / (1024 ** 3):.1f} GiB free of {size / (1024 ** 3):.1f} GiB ({free_percent:.0f}% free)")
+    if not volumes and inventory.get("source") == "windows_cim":
+        add("Storage volumes", "INFO", "No fixed volumes were returned by CIM.")
+
     if inventory.get("collection_warning"):
         add("Collection method", "WARNING", str(inventory["collection_warning"]))
     else:
