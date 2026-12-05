@@ -221,6 +221,8 @@ class SpooferDiagnosticsApp:
         groups += [("Memory module", item) for item in inv.get("memory_modules", [])]
         groups += [("Disk", item) for item in inv.get("disks", [])]
         groups += [("Network adapter", item) for item in inv.get("network_adapters", [])]
+        groups += [("Storage volume", item) for item in inv.get("volumes", [])]
+        groups += [("Device issue", item) for item in inv.get("device_issues", [])]
         for category, values in groups:
             for key, value in values.items():
                 self.hardware_tree.insert("", "end", values=(category, key, str(value)))
