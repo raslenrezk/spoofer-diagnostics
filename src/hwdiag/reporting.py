@@ -45,7 +45,8 @@ def render_text(report: dict[str, Any]) -> str:
                 lines.append(f"  {key}: {value if value not in (None, '') else 'Not reported'}")
         lines.append("")
     for title, key in [("Graphics", "graphics"), ("Memory modules", "memory_modules"),
-                       ("Disks", "disks"), ("Network adapters", "network_adapters")]:
+                       ("Disks", "disks"), ("Network adapters", "network_adapters"),
+                       ("Storage volumes", "volumes"), ("Device issues", "device_issues")]:
         lines.append(f"[{title}]")
         items = inventory.get(key, [])
         if not items:
@@ -97,7 +98,8 @@ th{color:#9fc1ff;width:30%}.status{font-weight:700}footer{margin-top:32px;color:
             chunks.append("<tr><td>Not available</td></tr>")
         chunks.append("</table></div>")
     for title, key in [("Graphics", "graphics"), ("Memory modules", "memory_modules"),
-                       ("Disks", "disks"), ("Network adapters", "network_adapters")]:
+                       ("Disks", "disks"), ("Network adapters", "network_adapters"),
+                       ("Storage volumes", "volumes"), ("Device issues", "device_issues")]:
         chunks.append(f"<h2>{esc(title)}</h2><div class='panel'>")
         items = inventory.get(key, [])
         if not items:
