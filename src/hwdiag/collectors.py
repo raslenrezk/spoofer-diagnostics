@@ -1,7 +1,7 @@
 """Read-only system information collection.
 
 Windows collection uses PowerShell CIM queries and deliberately excludes
-serial numbers, UUIDs, MAC addresses, and other unique device identifiers.
+serial numbers, UUIDs, MAC/IP addresses, PnP instance IDs, and other unique IDs.
 """
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import subprocess
 from typing import Any
 
 
-def _run_powershell_json(script: str, timeout: int = 15) -> Any:
+def _run_powershell_json(script: str, timeout: int = 25) -> Any:
     executable = shutil.which("powershell") or shutil.which("pwsh")
     if not executable:
         raise RuntimeError("PowerShell was not found")
@@ -34,8 +34,16 @@ def _run_powershell_json(script: str, timeout: int = 15) -> Any:
     return json.loads(output)
 
 
+def _as_list(value: Any) -> list[dict[str, Any]]:
+    if value is None:
+        return []
+    if isinstance(value, list):
+        return [item for item in value if isinstance(item, dict)]
+    return [value] if isinstance(value, dict) else []
+
+
 def collect_windows_inventory() -> dict[str, Any]:
-    """Collect non-unique hardware model data using read-only CIM queries."""
+    """Collect non-unique hardware model and capability data using CIM."""
     script = r"""
 $ErrorActionPreference = 'Stop'
 $os = Get-CimInstance Win32_OperatingSystem |
@@ -43,19 +51,32 @@ $os = Get-CimInstance Win32_OperatingSystem |
 $computer = Get-CimInstance Win32_ComputerSystem |
   Select-Object Manufacturer, Model, SystemType, TotalPhysicalMemory
 $cpu = Get-CimInstance Win32_Processor |
-  Select-Object -First 1 Name, Manufacturer, NumberOfCores, NumberOfLogicalProcessors
+  Select-Object -First 1 Name, Manufacturer, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed
 $board = Get-CimInstance Win32_BaseBoard |
-  Select-Object -First 1 Manufacturer, Product
+  Select-Object -First 1 Manufacturer, Product, Version
 $bios = Get-CimInstance Win32_BIOS |
   Select-Object -First 1 Manufacturer, SMBIOSBIOSVersion, ReleaseDate
+$graphics = @(Get-CimInstance Win32_VideoController |
+  Select-Object Name, AdapterCompatibility, DriverVersion, VideoModeDescription, AdapterRAM)
+$memory = @(Get-CimInstance Win32_PhysicalMemory |
+  Select-Object Manufacturer, Capacity, Speed, ConfiguredClockSpeed, SMBIOSMemoryType)
+$disks = @(Get-CimInstance Win32_DiskDrive |
+  Select-Object Model, Manufacturer, InterfaceType, MediaType, Size, FirmwareRevision)
+$network = @(Get-CimInstance Win32_NetworkAdapter |
+  Where-Object { $_.PhysicalAdapter -eq $true } |
+  Select-Object Name, Manufacturer, AdapterType, Speed, NetEnabled, PhysicalAdapter)
 $result = [ordered]@{
   operating_system = $os
   computer = $computer
   processor = $cpu
   baseboard = $board
   bios = $bios
+  graphics = $graphics
+  memory_modules = $memory
+  disks = $disks
+  network_adapters = $network
 }
-$result | ConvertTo-Json -Depth 4 -Compress
+$result | ConvertTo-Json -Depth 5 -Compress
 """
     data = _run_powershell_json(script)
     if not isinstance(data, dict):
@@ -67,6 +88,10 @@ $result | ConvertTo-Json -Depth 4 -Compress
         "processor": data.get("processor") or {},
         "baseboard": data.get("baseboard") or {},
         "bios": data.get("bios") or {},
+        "graphics": _as_list(data.get("graphics")),
+        "memory_modules": _as_list(data.get("memory_modules")),
+        "disks": _as_list(data.get("disks")),
+        "network_adapters": _as_list(data.get("network_adapters")),
     }
 
 
@@ -84,6 +109,10 @@ def collect_portable_inventory() -> dict[str, Any]:
         "processor": {"name": platform.processor()},
         "baseboard": {},
         "bios": {},
+        "graphics": [],
+        "memory_modules": [],
+        "disks": [],
+        "network_adapters": [],
     }
 
 
@@ -92,10 +121,11 @@ def collect_inventory() -> dict[str, Any]:
     if platform.system() == "Windows":
         try:
             return collect_windows_inventory()
-        except (RuntimeError, OSError, subprocess.SubprocessError, json.JSONDecodeError):
+        except (RuntimeError, OSError, subprocess.SubprocessError, json.JSONDecodeError) as exc:
             fallback = collect_portable_inventory()
             fallback["collection_warning"] = (
-                "Windows CIM collection failed; portable platform data was used."
+                "Windows CIM collection failed; portable platform data was used. "
+                f"Reason: {exc}"
             )
             return fallback
     return collect_portable_inventory()
