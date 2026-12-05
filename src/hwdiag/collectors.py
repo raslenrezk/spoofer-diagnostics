@@ -65,6 +65,12 @@ $disks = @(Get-CimInstance Win32_DiskDrive |
 $network = @(Get-CimInstance Win32_NetworkAdapter |
   Where-Object { $_.PhysicalAdapter -eq $true } |
   Select-Object Name, Manufacturer, AdapterType, Speed, NetEnabled, PhysicalAdapter)
+$volumes = @(Get-CimInstance Win32_LogicalDisk |
+  Where-Object { $_.DriveType -eq 3 } |
+  Select-Object DeviceID, VolumeName, FileSystem, Size, FreeSpace, DriveType)
+$deviceIssues = @(Get-CimInstance Win32_PnPEntity |
+  Where-Object { $_.ConfigManagerErrorCode -ne 0 } |
+  Select-Object Name, Manufacturer, ConfigManagerErrorCode, Status)
 $result = [ordered]@{
   operating_system = $os
   computer = $computer
@@ -75,6 +81,8 @@ $result = [ordered]@{
   memory_modules = $memory
   disks = $disks
   network_adapters = $network
+  volumes = $volumes
+  device_issues = $deviceIssues
 }
 $result | ConvertTo-Json -Depth 5 -Compress
 """
@@ -92,6 +100,8 @@ $result | ConvertTo-Json -Depth 5 -Compress
         "memory_modules": _as_list(data.get("memory_modules")),
         "disks": _as_list(data.get("disks")),
         "network_adapters": _as_list(data.get("network_adapters")),
+        "volumes": _as_list(data.get("volumes")),
+        "device_issues": _as_list(data.get("device_issues")),
     }
 
 
@@ -113,6 +123,8 @@ def collect_portable_inventory() -> dict[str, Any]:
         "memory_modules": [],
         "disks": [],
         "network_adapters": [],
+        "volumes": [],
+        "device_issues": [],
     }
 
 
