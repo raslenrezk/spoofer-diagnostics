@@ -1,0 +1,31 @@
+name: Windows CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  test-and-build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install project and build tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[build]"
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Build GUI executable
+        run: python -m PyInstaller --noconfirm --clean --windowed --name SpooferDiagnostics --collect-all hwdiag src\hwdiag\__main__.py
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: SpooferDiagnostics-Windows
+          path: dist/SpooferDiagnostics/
+          if-no-files-found: error
