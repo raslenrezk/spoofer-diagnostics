@@ -116,11 +116,20 @@ class SpooferDiagnosticsApp:
                   background="#182333", foreground="#c4d0df", wraplength=850).pack(anchor="w", pady=(6, 0))
 
     def _tree(self, parent: ttk.Frame, columns: tuple[str, ...], headings: tuple[str, ...]) -> ttk.Treeview:
-        tree = ttk.Treeview(parent, columns=columns, show="headings")
+        holder = ttk.Frame(parent)
+        holder.pack(fill="both", expand=True, pady=(12, 0))
+        tree = ttk.Treeview(holder, columns=columns, show="headings")
         for col, heading in zip(columns, headings):
             tree.heading(col, text=heading)
             tree.column(col, width=220, anchor="w")
-        tree.pack(fill="both", expand=True, pady=(12, 0))
+        vertical = ttk.Scrollbar(holder, orient="vertical", command=tree.yview)
+        horizontal = ttk.Scrollbar(holder, orient="horizontal", command=tree.xview)
+        tree.configure(yscrollcommand=vertical.set, xscrollcommand=horizontal.set)
+        tree.grid(row=0, column=0, sticky="nsew")
+        vertical.grid(row=0, column=1, sticky="ns")
+        horizontal.grid(row=1, column=0, sticky="ew")
+        holder.rowconfigure(0, weight=1)
+        holder.columnconfigure(0, weight=1)
         return tree
 
     def _build_hardware(self) -> None:
