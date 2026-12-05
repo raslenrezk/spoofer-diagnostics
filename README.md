@@ -9,9 +9,9 @@ A Windows-first desktop application for hardware inventory, system checks, and p
 ## Features
 
 - Desktop GUI with Overview, Hardware, Diagnostics, Reports, and About tabs.
-- Background scan so the interface remains responsive.
+- Background scan with progress feedback so the interface remains responsive; failed scans preserve the last successful report.
 - Windows CIM inventory: OS, computer model, CPU, motherboard, BIOS, graphics adapters, memory modules, disks, and physical network adapter models/capabilities.
-- Basic evidence-based checks with OK, WARNING, and INFO results.
+- Evidence-based checks for device-manager errors, reported disk status, low storage, battery charge, graphics status, and system uptime. Unknown health values remain INFO rather than being presented as healthy.
 - Local scan history (last 30 scans) under the current Windows user's LocalAppData folder.
 - Export self-contained JSON and HTML reports.
 - Portable fallback for non-Windows systems.
@@ -57,7 +57,7 @@ The portable folder build is written to `dist\SpooferDiagnostics\`. Distribute t
 python -m unittest discover -s tests -v
 ```
 
-GitHub Actions runs the unit tests and builds the GUI on Windows for pushes and pull requests to `main`. The build is published as a workflow artifact; it is not an installer or a signed release.
+GitHub Actions runs unit tests, verifies Tkinter, builds the GUI, checks that the executable exists, and uploads the portable folder on Windows. The build is published as a workflow artifact; it is not an installer or a signed release.
 
 ## Known limitations / next development steps
 
@@ -65,7 +65,7 @@ GitHub Actions runs the unit tests and builds the GUI on Windows for pushes and 
 - The portable non-Windows fallback intentionally provides less detail.
 - GPU memory values reported by CIM can be driver-dependent.
 - The current GUI is a functional first desktop release, not yet a polished signed installer.
-- Validate CIM collection, all hardware categories, exports, and scan history on physical Windows 10 and Windows 11 systems.
+- Validate CIM collection, all hardware categories, exports, and scan history on physical Windows 10 and Windows 11 systems. CI verifies tests, Tkinter availability, and executable creation, but does not replace physical-device testing.
 - Add additional diagnostic coverage only when it can be collected safely and reliably.
 
 ## Development
