@@ -4,14 +4,18 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "spoofer-diagnostics"
-version = "0.1.0"
-description = "Read-only Windows hardware and system diagnostics"
+version = "0.2.0"
+description = "Windows desktop hardware and system diagnostics"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = []
 
+[project.optional-dependencies]
+build = ["pyinstaller>=6.0"]
+
 [project.scripts]
 hwdiag = "hwdiag.cli:main"
+spoofer-diagnostics = "hwdiag.gui:run_app"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
