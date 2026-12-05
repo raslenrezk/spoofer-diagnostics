@@ -1,6 +1,7 @@
 """Report serialization for collected diagnostics."""
 from __future__ import annotations
 
+import html
 import json
 from datetime import datetime, timezone
 from typing import Any
@@ -8,7 +9,7 @@ from typing import Any
 
 def build_report(inventory: dict[str, Any]) -> dict[str, Any]:
     return {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "application": "Spoofer Diagnostics",
         "mode": "read_only",
@@ -43,8 +44,79 @@ def render_text(report: dict[str, Any]) -> str:
             for key, value in values.items():
                 lines.append(f"  {key}: {value if value not in (None, '') else 'Not reported'}")
         lines.append("")
+    for title, key in [("Graphics", "graphics"), ("Memory modules", "memory_modules"),
+                       ("Disks", "disks"), ("Network adapters", "network_adapters")]:
+        lines.append(f"[{title}]")
+        items = inventory.get(key, [])
+        if not items:
+            lines.append("  Not available")
+        for index, item in enumerate(items, 1):
+            lines.append(f"  Device {index}")
+            for field, value in item.items():
+                lines.append(f"    {field}: {value if value not in (None, '') else 'Not reported'}")
+        lines.append("")
+    checks = report.get("checks", [])
+    if checks:
+        lines.append("[Diagnostics]")
+        for check in checks:
+            lines.append(f"  {check.get('status', 'INFO')}: {check.get('name', '')} — {check.get('detail', '')}")
+        lines.append("")
     warning = inventory.get("collection_warning")
     if warning:
         lines.extend(["[Warning]", f"  {warning}", ""])
     lines.append("Unique hardware identifiers and serial numbers are not collected.")
     return "\n".join(lines)
+
+
+def render_html(report: dict[str, Any]) -> str:
+    """Render a self-contained HTML report; all collected values are escaped."""
+    inventory = report.get("inventory", {})
+    chunks = ["""<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spoofer Diagnostics Report</title><style>
+:root{color-scheme:dark}body{font:15px/1.55 Segoe UI,Arial,sans-serif;background:#101722;color:#e8eef7;margin:0;padding:32px}
+main{max-width:1000px;margin:auto}h1{margin-bottom:4px}h2{font-size:18px;color:#9fc1ff;margin-top:28px}
+small,.muted{color:#9aabc0}.panel{background:#182333;border:1px solid #2b3b50;border-radius:12px;padding:16px;margin:12px 0}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px;border-bottom:1px solid #2b3b50;vertical-align:top}
+th{color:#9fc1ff;width:30%}.status{font-weight:700}footer{margin-top:32px;color:#9aabc0;font-size:13px}
+</style></head><body><main>"""]
+    esc = lambda value: html.escape(str(value if value not in (None, "") else "Not reported"))
+    chunks.append(f"<h1>Spoofer Diagnostics</h1><div class='muted'>Generated {esc(report.get('generated_at'))} · READ-ONLY</div>")
+    sections = [
+        ("Operating system", inventory.get("operating_system", {})),
+        ("Computer", inventory.get("computer", {})),
+        ("Processor", inventory.get("processor", {})),
+        ("Motherboard", inventory.get("baseboard", {})),
+        ("BIOS", inventory.get("bios", {})),
+    ]
+    for title, values in sections:
+        chunks.append(f"<h2>{esc(title)}</h2><div class='panel'><table>")
+        for key, value in (values or {}).items():
+            chunks.append(f"<tr><th>{esc(key)}</th><td>{esc(value)}</td></tr>")
+        if not values:
+            chunks.append("<tr><td>Not available</td></tr>")
+        chunks.append("</table></div>")
+    for title, key in [("Graphics", "graphics"), ("Memory modules", "memory_modules"),
+                       ("Disks", "disks"), ("Network adapters", "network_adapters")]:
+        chunks.append(f"<h2>{esc(title)}</h2><div class='panel'>")
+        items = inventory.get(key, [])
+        if not items:
+            chunks.append("<span class='muted'>Not available</span>")
+        for item in items:
+            chunks.append("<table>")
+            for field, value in item.items():
+                chunks.append(f"<tr><th>{esc(field)}</th><td>{esc(value)}</td></tr>")
+            chunks.append("</table>")
+        chunks.append("</div>")
+    checks = report.get("checks", [])
+    if checks:
+        chunks.append("<h2>Diagnostics</h2><div class='panel'><table>")
+        for check in checks:
+            chunks.append(f"<tr><th class='status'>{esc(check.get('status'))}</th>"
+                          f"<td><strong>{esc(check.get('name'))}</strong><br>{esc(check.get('detail'))}</td></tr>")
+        chunks.append("</table></div>")
+    if inventory.get("collection_warning"):
+        chunks.append(f"<h2>Collection warning</h2><div class='panel'>{esc(inventory['collection_warning'])}</div>")
+    chunks.append("<footer>Unique hardware identifiers and serial numbers are not collected. "
+                  "This report was generated by read-only inspection.</footer></main></body></html>")
+    return "".join(chunks)
