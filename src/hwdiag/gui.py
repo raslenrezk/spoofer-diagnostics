@@ -170,10 +170,16 @@ class SpooferDiagnosticsApp:
                 "Use the Export buttons to save a report you choose to share.")
         ttk.Label(self.settings_tab, text=body, justify="left", wraplength=850).pack(anchor="w", pady=14)
 
+    def _on_close(self) -> None:
+        self._closing = True
+        self.root.destroy()
+
     def scan(self) -> None:
-        if not self.scan_button.instate(["!disabled"]):
+        if self._scan_active or self._closing:
             return
+        self._scan_active = True
         self.scan_button.state(["disabled"])
+        self.progress.start(12)
         self.status_var.set("Scanning system…")
         self.root.update_idletasks()
 
@@ -186,25 +192,35 @@ class SpooferDiagnosticsApp:
                 error = None
             except Exception as exc:  # surfaced to the UI; no silent failure
                 report, error = None, str(exc)
-            self.root.after(0, lambda: self._scan_finished(report, error))
+            try:
+                self.root.after(0, lambda: self._scan_finished(report, error))
+            except tk.TclError:
+                pass  # Window closed while the scan worker was running.
 
         threading.Thread(target=worker, daemon=True).start()
 
     def _scan_finished(self, report: dict[str, Any] | None, error: str | None) -> None:
+        if self._closing:
+            return
+        self._scan_active = False
+        self.progress.stop()
         self.scan_button.state(["!disabled"])
         if error or report is None:
             self.status_var.set("Scan failed")
             messagebox.showerror("Scan failed", error or "Unknown error")
             return
         self.report = report
-        save_scan(report)
+        try:
+            save_scan(report)
+        except (OSError, ValueError, TypeError) as exc:
+            self.status_var.set(f"Scan succeeded; history could not be saved: {exc}")
         self._populate(report)
         self._show_history()
         stamp = datetime.now().strftime("%H:%M:%S")
         self.status_var.set(f"Scan completed at {stamp} • {len(report['checks'])} checks • Read-only")
 
     def _populate(self, report: dict[str, Any]) -> None:
-        inv = report["inventory"]
+        inv = report.get("inventory", {})
         os_info, computer = inv.get("operating_system", {}), inv.get("computer", {})
         cpu, bios = inv.get("processor", {}), inv.get("bios", {})
         graphics = inv.get("graphics", [])
