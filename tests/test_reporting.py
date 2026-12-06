@@ -18,6 +18,12 @@ class ReportingTests(unittest.TestCase):
             "memory_modules": [],
             "disks": [],
             "network_adapters": [],
+            "partitions": [{"DiskIndex": 0, "Size": 2048}],
+            "audio_devices": [{"Name": "Example Audio"}],
+            "usb_controllers": [{"Name": "Example USB"}],
+            "monitors": [{"Name": "Example Display"}],
+            "system_slots": [{"SlotDesignation": "PCIEX16"}],
+            "batteries": [{"Name": "Example Battery", "EstimatedChargeRemaining": 90}],
         }
 
     def test_report_declares_read_only_mode(self):
