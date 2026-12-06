@@ -17,13 +17,24 @@ if ($LASTEXITCODE -ne 0) { throw "pip upgrade failed ($LASTEXITCODE)" }
 & $VenvPython -m pip install -e ".[build]"
 if ($LASTEXITCODE -ne 0) { throw "Project/build dependency installation failed ($LASTEXITCODE)" }
 
+$CMake = Get-Command cmake -ErrorAction SilentlyContinue
+if (-not $CMake) { throw "CMake 3.24+ is required to build the native C++20 engine." }
+& $CMake.Source -S native -B build-native -A x64
+if ($LASTEXITCODE -ne 0) { throw "Native CMake configure failed ($LASTEXITCODE)" }
+& $CMake.Source --build build-native --config Release --parallel
+if ($LASTEXITCODE -ne 0) { throw "Native C++ build failed ($LASTEXITCODE)" }
+& $CMake.Source --build build-native --config Release --target RUN_TESTS
+if ($LASTEXITCODE -ne 0) { throw "Native C++ smoke tests failed ($LASTEXITCODE)" }
+$NativeDll = Join-Path (Get-Location) "build-native\Release\hwdiag_native.dll"
+if (-not (Test-Path $NativeDll)) { throw "Native DLL was not produced: $NativeDll" }
+
 & $VenvPython -m unittest discover -s tests -v
 if ($LASTEXITCODE -ne 0) { throw "Unit tests failed ($LASTEXITCODE)" }
 
 if (Test-Path "build") { Remove-Item "build" -Recurse -Force }
 if (Test-Path "dist") { Remove-Item "dist" -Recurse -Force }
 
-& $VenvPython -m PyInstaller --noconfirm --clean --onefile --windowed --name "SpooferDiagnostics" --collect-all hwdiag src\hwdiag\__main__.py
+& $VenvPython -m PyInstaller --noconfirm --clean --onefile --windowed --name "SpooferDiagnostics" --collect-all hwdiag --add-binary "$NativeDll;." src\hwdiag\__main__.py
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller build failed ($LASTEXITCODE)" }
 
 $Executable = Join-Path (Get-Location) "dist\SpooferDiagnostics.exe"
