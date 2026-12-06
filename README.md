@@ -4,7 +4,7 @@ A Windows-first native desktop application for hardware inventory, system checks
 
 ## Current status
 
-**v0.6.0 — collection resilience.** The GUI, hardware inventory views, diagnostic checks, local history, and report exporters are implemented. Windows CI builds and smoke-tests a standalone, single-file Windows executable. Physical Windows 10/11 hardware validation is still required before calling the app production-ready.
+**v0.6.0 — collection resilience and Windows distribution.** The GUI, hardware inventory views, diagnostic checks, local history, and report exporters are implemented. Windows CI builds and smoke-tests a standalone, single-file Windows executable. Physical Windows 10/11 hardware validation is still required before calling the app production-ready.
 
 ## Features
 
@@ -24,6 +24,7 @@ A Windows-first native desktop application for hardware inventory, system checks
 - Refresh local scan history without restarting the application.
 - Portable fallback for non-Windows systems.
 - No third-party runtime dependencies; the packaged Windows executable includes its runtime dependencies.
+- Per-user Windows installer (no administrator rights required) alongside the portable executable.
 
 ## Privacy and safety scope
 
@@ -70,7 +71,7 @@ The standalone executable is written to `dist\SpooferDiagnostics.exe`.
 python -m unittest discover -s tests -v
 ```
 
-GitHub Actions runs the Python unit suite, configures/builds/tests the C++20 engine with MSVC and CTest, exercises the real Python-to-DLL bridge, verifies Tkinter, bundles the native DLL into the one-file GUI executable, checks the output, launches the packaged GUI for a startup smoke test, and uploads the executable as a 30-day workflow artifact. The artifact is not an installer or a signed release.
+GitHub Actions runs the Python unit suite, configures/builds/tests the C++20 engine with MSVC and CTest, exercises the real Python-to-DLL bridge, verifies Tkinter, bundles the native DLL into the one-file GUI executable, checks the output, launches the packaged GUI for a startup smoke test, and uploads the executable as a 30-day workflow artifact. The artifact contains the portable executable and per-user installer; neither is digitally signed.
 
 ## Known limitations / next development steps
 
@@ -78,7 +79,7 @@ GitHub Actions runs the Python unit suite, configures/builds/tests the C++20 eng
 - Individual Windows providers can be unavailable or access-restricted; v0.6.0 preserves successful sections and reports unavailable sections explicitly.
 - The portable non-Windows fallback intentionally provides less detail.
 - GPU memory values reported by CIM can be driver-dependent.
-- This is a functional native-integrated desktop build, not yet a polished signed installer.
+- The per-user installer is unsigned; a trusted code-signing certificate is still required for publisher verification and a clean SmartScreen experience.
 - Validate CIM collection, all hardware categories, exports, and scan history on physical Windows 10 and Windows 11 systems. CI verifies tests, Tkinter availability, and packaged GUI startup, but does not replace physical-device testing.
 - Add additional diagnostic coverage only when it can be collected safely and reliably.
 
