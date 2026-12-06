@@ -4,7 +4,7 @@ A Windows-first native desktop application for hardware inventory, system checks
 
 ## Current status
 
-**v0.6.0 — collection resilience and Windows distribution.** The GUI, hardware inventory views, diagnostic checks, local history, and report exporters are implemented. Windows CI builds and smoke-tests a standalone, single-file Windows executable. Physical Windows 10/11 hardware validation is still required before calling the app production-ready.
+**v0.6.0 — collection resilience and Windows distribution.** The GUI, hardware inventory views, diagnostic checks, local history, and report exporters are implemented. Windows CI builds and smoke-tests a standalone, single-file Windows executable and a per-user Windows installer. Physical Windows 10/11 hardware validation is still required before calling the app production-ready.
 
 ## Features
 
@@ -37,7 +37,8 @@ The collector intentionally excludes serial numbers, SMBIOS UUIDs, MAC addresses
 1. Open the repository's **Actions** tab.
 2. Open the latest successful **Windows CI** run.
 3. Download the `SpooferDiagnostics-Windows-x64` artifact.
-4. Extract the ZIP and double-click `SpooferDiagnostics.exe`.
+4. Extract the ZIP.
+5. Run `SpooferDiagnostics-Setup-0.6.0.exe` to install the app for the current Windows user, or double-click `SpooferDiagnostics.exe` for portable use.
 
 The app opens as a normal Windows desktop window. It does not open a browser and does not require Python to be installed on the test PC. The first launch can take a little longer because the one-file executable extracts its bundled runtime. Windows SmartScreen may show an unknown-publisher warning because this project is not code-signed; only run a build you downloaded from this repository and trust.
 
@@ -71,7 +72,7 @@ The standalone executable is written to `dist\SpooferDiagnostics.exe`.
 python -m unittest discover -s tests -v
 ```
 
-GitHub Actions runs the Python unit suite, configures/builds/tests the C++20 engine with MSVC and CTest, exercises the real Python-to-DLL bridge, verifies Tkinter, bundles the native DLL into the one-file GUI executable, checks the output, launches the packaged GUI for a startup smoke test, and uploads the executable as a 30-day workflow artifact. The artifact contains the portable executable and per-user installer; neither is digitally signed.
+GitHub Actions runs the Python unit suite, a live Windows inventory smoke test, configures/builds/tests the C++20 engine with MSVC and CTest, exercises the real Python-to-DLL bridge, verifies Tkinter, builds and launches the packaged GUI, builds the Inno Setup installer, silently installs and uninstalls it, and uploads both outputs as a 30-day workflow artifact. The artifact contains the portable executable and per-user installer; neither is digitally signed.
 
 ## Known limitations / next development steps
 
