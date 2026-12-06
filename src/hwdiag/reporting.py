@@ -27,6 +27,9 @@ def render_text(report: dict[str, Any]) -> str:
         ("Operating system", inventory.get("operating_system", {})),
         ("Computer", inventory.get("computer", {})),
         ("Processor", inventory.get("processor", {})),
+        ("Processor packages", {"count": len(inventory.get("processors", []))}),
+        ("TPM", inventory.get("tpm", {})),
+        ("Platform security", {"Secure Boot": inventory.get("secure_boot")}),
         ("Baseboard", inventory.get("baseboard", {})),
         ("BIOS", inventory.get("bios", {})),
         ("Native system", {key: value for key, value in (inventory.get("native_system") or {}).items() if key != "volumes"}),
@@ -45,7 +48,8 @@ def render_text(report: dict[str, Any]) -> str:
             for key, value in values.items():
                 lines.append(f"  {key}: {value if value not in (None, '') else 'Not reported'}")
         lines.append("")
-    for title, key in [("Graphics", "graphics"), ("Memory modules", "memory_modules"),
+    for title, key in [("Processor packages", "processors"), ("Physical disk health", "physical_disks"),
+                       ("Graphics", "graphics"), ("Memory modules", "memory_modules"),
                        ("Disks", "disks"), ("Disk partitions", "partitions"), ("Network adapters", "network_adapters"),
                        ("Audio devices", "audio_devices"), ("USB controllers", "usb_controllers"),
                        ("Displays and monitors", "monitors"), ("System slots", "system_slots"),
@@ -94,6 +98,9 @@ th{color:#9fc1ff;width:30%}.status{font-weight:700}footer{margin-top:32px;color:
         ("Operating system", inventory.get("operating_system", {})),
         ("Computer", inventory.get("computer", {})),
         ("Processor", inventory.get("processor", {})),
+        ("Processor packages", {"count": len(inventory.get("processors", []))}),
+        ("TPM", inventory.get("tpm", {})),
+        ("Platform security", {"Secure Boot": inventory.get("secure_boot")}),
         ("Motherboard", inventory.get("baseboard", {})),
         ("BIOS", inventory.get("bios", {})),
         ("Native system", {key: value for key, value in (inventory.get("native_system") or {}).items() if key != "volumes"}),
@@ -105,7 +112,8 @@ th{color:#9fc1ff;width:30%}.status{font-weight:700}footer{margin-top:32px;color:
         if not values:
             chunks.append("<tr><td>Not available</td></tr>")
         chunks.append("</table></div>")
-    for title, key in [("Graphics", "graphics"), ("Memory modules", "memory_modules"),
+    for title, key in [("Processor packages", "processors"), ("Physical disk health", "physical_disks"),
+                       ("Graphics", "graphics"), ("Memory modules", "memory_modules"),
                        ("Disks", "disks"), ("Disk partitions", "partitions"), ("Network adapters", "network_adapters"),
                        ("Audio devices", "audio_devices"), ("USB controllers", "usb_controllers"),
                        ("Displays and monitors", "monitors"), ("System slots", "system_slots"),
