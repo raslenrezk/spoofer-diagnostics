@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from PySide6.QtCore import QObject, Property, QRunnable, QThreadPool, QTimer, Signal, Slot
+from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import QApplication
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuickControls2 import QQuickStyle
@@ -25,6 +26,33 @@ from hwdiag.reporting import render_html, render_json, render_text
 from hwdiag.service import run_scan
 
 LOGGER = logging.getLogger("hwdiag")
+
+
+def _configure_palette(app: QApplication) -> None:
+    """Set a consistent dark palette for Qt Quick Controls' native defaults."""
+    palette = QPalette()
+    colors = {
+        QPalette.ColorRole.Window: "#0b1018",
+        QPalette.ColorRole.WindowText: "#e8eef7",
+        QPalette.ColorRole.Base: "#111a27",
+        QPalette.ColorRole.AlternateBase: "#172333",
+        QPalette.ColorRole.ToolTipBase: "#172333",
+        QPalette.ColorRole.ToolTipText: "#f1f5fb",
+        QPalette.ColorRole.Text: "#e0e9f4",
+        QPalette.ColorRole.Button: "#172333",
+        QPalette.ColorRole.ButtonText: "#e8eef7",
+        QPalette.ColorRole.BrightText: "#ffffff",
+        QPalette.ColorRole.Highlight: "#347be8",
+        QPalette.ColorRole.HighlightedText: "#ffffff",
+        QPalette.ColorRole.PlaceholderText: "#8b9bb0",
+        QPalette.ColorRole.Light: "#2b3a4d",
+        QPalette.ColorRole.Mid: "#263548",
+        QPalette.ColorRole.Dark: "#0b1018",
+        QPalette.ColorRole.Shadow: "#070b11",
+    }
+    for role, value in colors.items():
+        palette.setColor(role, QColor(value))
+    app.setPalette(palette)
 
 
 class WorkerSignals(QObject):
@@ -360,6 +388,7 @@ def validate_qml_startup() -> bool:
     """Load the complete QML tree without entering the desktop event loop."""
     app = QApplication.instance() or QApplication(["hwdiag-qml-smoke"])
     QQuickStyle.setStyle("Basic")
+    _configure_palette(app)
     engine, _controller = create_qml_engine()
     # Keep both wrappers alive until the QML root is constructed.
     return bool(engine.rootObjects())
@@ -371,6 +400,7 @@ def run_app() -> None:
     app.setApplicationName("Spoofer Diagnostics")
     app.setOrganizationName("Spoofer Diagnostics")
     QQuickStyle.setStyle("Basic")
+    _configure_palette(app)
     engine, controller = create_qml_engine()
     QTimer.singleShot(350, controller.startScan)
     app.exec()
