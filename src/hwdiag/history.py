@@ -1,8 +1,9 @@
-"""Local scan history with bounded retention and atomic writes."""
+"""Local scan history with bounded retention, corruption recovery, and atomic writes."""
 from __future__ import annotations
 
 import json
 import os
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -14,14 +15,37 @@ MAX_HISTORY = 30
 def load_history() -> list[dict[str, Any]]:
     try:
         data = json.loads(HISTORY_FILE.read_text(encoding="utf-8"))
-        return data if isinstance(data, list) else []
-    except (OSError, json.JSONDecodeError):
+    except FileNotFoundError:
         return []
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return []
+    if not isinstance(data, list):
+        return []
+    return [entry for entry in data if isinstance(entry, dict)]
+
+
+def _read_history_for_update() -> list[dict[str, Any]]:
+    try:
+        data = json.loads(HISTORY_FILE.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return []
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        # Preserve the damaged file for troubleshooting instead of silently
+        # replacing the only copy when the next scan is saved.
+        if HISTORY_FILE.exists():
+            stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+            backup = HISTORY_FILE.with_name(f"history.corrupt-{stamp}.json")
+            try:
+                HISTORY_FILE.replace(backup)
+            except OSError:
+                pass
+        return []
+    return [entry for entry in data if isinstance(entry, dict)] if isinstance(data, list) else []
 
 
 def save_scan(report: dict[str, Any]) -> None:
     APP_DIR.mkdir(parents=True, exist_ok=True)
-    history = load_history()
+    history = _read_history_for_update()
     inventory = report.get("inventory", {})
     history.insert(0, {
         "generated_at": report.get("generated_at"),
@@ -30,6 +54,13 @@ def save_scan(report: dict[str, Any]) -> None:
         "operating_system": inventory.get("operating_system", {}),
         "check_count": len(report.get("checks", [])),
     })
-    temp = HISTORY_FILE.with_suffix(".tmp")
-    temp.write_text(json.dumps(history[:MAX_HISTORY], indent=2), encoding="utf-8")
-    temp.replace(HISTORY_FILE)
+    payload = json.dumps(history[:MAX_HISTORY], indent=2, ensure_ascii=False)
+    temp = HISTORY_FILE.with_name(f"history.{os.getpid()}.tmp")
+    try:
+        temp.write_text(payload, encoding="utf-8")
+        os.replace(temp, HISTORY_FILE)
+    finally:
+        try:
+            temp.unlink(missing_ok=True)
+        except OSError:
+            pass

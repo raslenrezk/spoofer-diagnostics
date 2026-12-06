@@ -24,10 +24,13 @@ class SpooferDiagnosticsApp:
         self.root.minsize(820, 580)
         self.root.configure(bg="#101722")
         self.report: dict[str, Any] | None = None
+        self._scan_active = False
+        self._closing = False
         self._build_style()
         self._build_layout()
         self._show_history()
-        self.root.after(500, self.scan)
+        self.root.protocol("WM_DELETE_WINDOW", self._on_close)
+        self.root.after(350, self.scan)
 
     def _build_style(self) -> None:
         style = ttk.Style()
@@ -64,8 +67,11 @@ class SpooferDiagnosticsApp:
         self.scan_button.pack(side="right", padx=(12, 0))
 
         self.status_var = tk.StringVar(value="Ready")
-        status = ttk.Label(self.root, textvariable=self.status_var, style="Muted.TLabel", padding=(24, 4))
-        status.pack(fill="x")
+        status_row = ttk.Frame(self.root, padding=(24, 2, 24, 6))
+        status_row.pack(fill="x")
+        ttk.Label(status_row, textvariable=self.status_var, style="Muted.TLabel").pack(side="left")
+        self.progress = ttk.Progressbar(status_row, mode="indeterminate", length=150)
+        self.progress.pack(side="right")
 
         self.tabs = ttk.Notebook(self.root)
         self.tabs.pack(fill="both", expand=True, padx=20, pady=(8, 16))
@@ -110,11 +116,20 @@ class SpooferDiagnosticsApp:
                   background="#182333", foreground="#c4d0df", wraplength=850).pack(anchor="w", pady=(6, 0))
 
     def _tree(self, parent: ttk.Frame, columns: tuple[str, ...], headings: tuple[str, ...]) -> ttk.Treeview:
-        tree = ttk.Treeview(parent, columns=columns, show="headings")
+        holder = ttk.Frame(parent)
+        holder.pack(fill="both", expand=True, pady=(12, 0))
+        tree = ttk.Treeview(holder, columns=columns, show="headings")
         for col, heading in zip(columns, headings):
             tree.heading(col, text=heading)
             tree.column(col, width=220, anchor="w")
-        tree.pack(fill="both", expand=True, pady=(12, 0))
+        vertical = ttk.Scrollbar(holder, orient="vertical", command=tree.yview)
+        horizontal = ttk.Scrollbar(holder, orient="horizontal", command=tree.xview)
+        tree.configure(yscrollcommand=vertical.set, xscrollcommand=horizontal.set)
+        tree.grid(row=0, column=0, sticky="nsew")
+        vertical.grid(row=0, column=1, sticky="ns")
+        horizontal.grid(row=1, column=0, sticky="ew")
+        holder.rowconfigure(0, weight=1)
+        holder.columnconfigure(0, weight=1)
         return tree
 
     def _build_hardware(self) -> None:
@@ -164,10 +179,16 @@ class SpooferDiagnosticsApp:
                 "Use the Export buttons to save a report you choose to share.")
         ttk.Label(self.settings_tab, text=body, justify="left", wraplength=850).pack(anchor="w", pady=14)
 
+    def _on_close(self) -> None:
+        self._closing = True
+        self.root.destroy()
+
     def scan(self) -> None:
-        if not self.scan_button.instate(["!disabled"]):
+        if self._scan_active or self._closing:
             return
+        self._scan_active = True
         self.scan_button.state(["disabled"])
+        self.progress.start(12)
         self.status_var.set("Scanning system…")
         self.root.update_idletasks()
 
@@ -180,25 +201,35 @@ class SpooferDiagnosticsApp:
                 error = None
             except Exception as exc:  # surfaced to the UI; no silent failure
                 report, error = None, str(exc)
-            self.root.after(0, lambda: self._scan_finished(report, error))
+            try:
+                self.root.after(0, lambda: self._scan_finished(report, error))
+            except tk.TclError:
+                pass  # Window closed while the scan worker was running.
 
         threading.Thread(target=worker, daemon=True).start()
 
     def _scan_finished(self, report: dict[str, Any] | None, error: str | None) -> None:
+        if self._closing:
+            return
+        self._scan_active = False
+        self.progress.stop()
         self.scan_button.state(["!disabled"])
         if error or report is None:
             self.status_var.set("Scan failed")
             messagebox.showerror("Scan failed", error or "Unknown error")
             return
         self.report = report
-        save_scan(report)
+        try:
+            save_scan(report)
+        except (OSError, ValueError, TypeError) as exc:
+            self.status_var.set(f"Scan succeeded; history could not be saved: {exc}")
         self._populate(report)
         self._show_history()
         stamp = datetime.now().strftime("%H:%M:%S")
         self.status_var.set(f"Scan completed at {stamp} • {len(report['checks'])} checks • Read-only")
 
     def _populate(self, report: dict[str, Any]) -> None:
-        inv = report["inventory"]
+        inv = report.get("inventory", {})
         os_info, computer = inv.get("operating_system", {}), inv.get("computer", {})
         cpu, bios = inv.get("processor", {}), inv.get("bios", {})
         graphics = inv.get("graphics", [])

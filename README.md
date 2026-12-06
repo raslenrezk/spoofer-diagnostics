@@ -1,21 +1,21 @@
 # Spoofer Diagnostics
 
-A Windows-first desktop application for hardware inventory, system checks, and privacy-conscious troubleshooting. It includes a real Tkinter GUI, read-only Windows CIM collection, local scan history, and JSON/HTML report export.
+A Windows-first native desktop application for hardware inventory, system checks, and privacy-conscious troubleshooting. It includes a Tkinter GUI, read-only Windows CIM collection, local scan history, and JSON/HTML report export.
 
 ## Current status
 
-**v0.2.0 — desktop application foundation.** The graphical application, hardware inventory views, diagnostic checks, local history, and report exporters are implemented. Windows build and test automation is configured in GitHub Actions. The project still needs a successful Windows CI run and hands-on testing on a Windows 10/11 machine before it should be called production-ready.
+**v0.2.0 — native desktop application.** The GUI, hardware inventory views, diagnostic checks, local history, and report exporters are implemented. Windows CI builds and smoke-tests a standalone, single-file Windows executable. Physical Windows 10/11 hardware validation is still required before calling the app production-ready.
 
 ## Features
 
-- Desktop GUI with Overview, Hardware, Diagnostics, Reports, and About tabs.
-- Background scan so the interface remains responsive.
+- Native Windows desktop GUI with Overview, Hardware, Diagnostics, Reports, and About tabs (not a browser app).
+- Background scan with progress feedback so the interface remains responsive; failed scans preserve the last successful report.
 - Windows CIM inventory: OS, computer model, CPU, motherboard, BIOS, graphics adapters, memory modules, disks, and physical network adapter models/capabilities.
-- Basic evidence-based checks with OK, WARNING, and INFO results.
+- Evidence-based checks for device-manager errors, reported disk status, low storage, battery charge, graphics status, and system uptime. Unknown health values remain INFO rather than being presented as healthy.
 - Local scan history (last 30 scans) under the current Windows user's LocalAppData folder.
 - Export self-contained JSON and HTML reports.
 - Portable fallback for non-Windows systems.
-- No third-party runtime dependencies; Tkinter ships with standard Windows Python installations.
+- No third-party runtime dependencies; the packaged Windows executable includes its runtime dependencies.
 
 ## Privacy and safety scope
 
@@ -23,7 +23,18 @@ This build performs read-only inspection. It does not write firmware, registry, 
 
 The collector intentionally excludes serial numbers, SMBIOS UUIDs, MAC addresses, IP addresses, PnP instance IDs, and other unique identifiers. Review exported reports before sharing them.
 
-## Run on Windows
+## Run the Windows desktop app
+
+1. Open the repository's **Actions** tab.
+2. Open the latest successful **Windows CI** run.
+3. Download the `SpooferDiagnostics-Windows-x64` artifact.
+4. Extract the ZIP and double-click `SpooferDiagnostics.exe`.
+
+The app opens as a normal Windows desktop window. It does not open a browser and does not require Python to be installed on the test PC. The first launch can take a little longer because the one-file executable extracts its bundled runtime. Windows SmartScreen may show an unknown-publisher warning because this project is not code-signed; only run a build you downloaded from this repository and trust.
+
+The scan starts automatically when the window opens. You can also click **Run full scan** at any time.
+
+## Run from source
 
 Install Python 3.11 or newer from python.org and ensure the Tcl/Tk component is included. Then, from the repository directory:
 
@@ -31,25 +42,19 @@ Install Python 3.11 or newer from python.org and ensure the Tcl/Tk component is 
 py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -e .
-spoofer-diagnostics
-```
-
-Or launch the GUI without installing the console entry point:
-
-```powershell
 python -m hwdiag
 ```
 
-The scan starts automatically when the window opens. You can also click **Run full scan** at any time.
+## Build a Windows executable yourself
 
-## Build a Windows executable
+On Windows with Python 3.11 and the Python launcher installed:
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
 .\build.ps1
 ```
 
-The portable folder build is written to `dist\SpooferDiagnostics\`. Distribute the entire folder, not only the executable, unless you later switch to a one-file build and test it thoroughly.
+The standalone executable is written to `dist\SpooferDiagnostics.exe`.
 
 ## Tests
 
@@ -57,15 +62,15 @@ The portable folder build is written to `dist\SpooferDiagnostics\`. Distribute t
 python -m unittest discover -s tests -v
 ```
 
-GitHub Actions runs the unit tests and builds the GUI on Windows for pushes and pull requests to `main`. The build is published as a workflow artifact; it is not an installer or a signed release.
+GitHub Actions runs unit tests, verifies Tkinter, builds the one-file GUI executable, checks that the output is present and plausibly sized, launches the packaged GUI for a startup smoke test, and uploads the executable as a 30-day workflow artifact. The artifact is not an installer or a signed release.
 
 ## Known limitations / next development steps
 
 - Hardware checks are informational heuristics, not a replacement for OEM diagnostics or Windows Device Manager.
 - The portable non-Windows fallback intentionally provides less detail.
 - GPU memory values reported by CIM can be driver-dependent.
-- The current GUI is a functional first desktop release, not yet a polished signed installer.
-- Validate CIM collection, all hardware categories, exports, and scan history on physical Windows 10 and Windows 11 systems.
+- This is a functional desktop build, not yet a polished signed installer.
+- Validate CIM collection, all hardware categories, exports, and scan history on physical Windows 10 and Windows 11 systems. CI verifies tests, Tkinter availability, and packaged GUI startup, but does not replace physical-device testing.
 - Add additional diagnostic coverage only when it can be collected safely and reliably.
 
 ## Development

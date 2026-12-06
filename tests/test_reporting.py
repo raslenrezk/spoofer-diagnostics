@@ -53,5 +53,47 @@ class ReportingTests(unittest.TestCase):
         self.assertEqual(memory["status"], "WARNING")
 
 
+class ExpandedDiagnosticsTests(unittest.TestCase):
+    def test_low_disk_space_is_warning(self):
+        inventory = {"source": "windows_cim", "volumes": [
+            {"DeviceID": "C:", "Size": 1000, "FreeSpace": 50}
+        ]}
+        checks = run_checks(inventory)
+        disk = next(item for item in checks if item["name"] == "Storage space — C:")
+        self.assertEqual(disk["status"], "WARNING")
+        self.assertIn("5%", disk["detail"])
+
+    def test_disk_health_warning_is_not_overstated(self):
+        inventory = {"source": "windows_cim", "disks": [
+            {"Model": "Example SSD", "Status": "Pred Fail"}
+        ]}
+        checks = run_checks(inventory)
+        disk = next(item for item in checks if item["name"] == "Disk-reported status")
+        self.assertEqual(disk["status"], "WARNING")
+        self.assertIn("not a full SMART test", disk["detail"])
+
+    def test_unknown_disk_health_is_info_not_ok(self):
+        inventory = {"source": "windows_cim", "disks": [{"Model": "Example SSD"}]}
+        checks = run_checks(inventory)
+        disk = next(item for item in checks if item["name"] == "Disk-reported status")
+        self.assertEqual(disk["status"], "INFO")
+
+    def test_low_battery_is_warning(self):
+        inventory = {"source": "windows_cim", "batteries": [
+            {"Name": "Battery", "EstimatedChargeRemaining": 7, "BatteryStatus": 1}
+        ]}
+        checks = run_checks(inventory)
+        battery = next(item for item in checks if item["name"] == "Battery status")
+        self.assertEqual(battery["status"], "WARNING")
+
+    def test_invalid_volume_values_do_not_crash(self):
+        inventory = {"source": "windows_cim", "volumes": [
+            {"DeviceID": "D:", "Size": 0, "FreeSpace": -1}
+        ]}
+        checks = run_checks(inventory)
+        volume = next(item for item in checks if item["name"] == "Storage volume capacity")
+        self.assertEqual(volume["status"], "INFO")
+
+
 if __name__ == "__main__":
     unittest.main()
