@@ -180,7 +180,7 @@ class SpooferDiagnosticsApp:
         fields = [("Operating system", "os"), ("Computer", "computer"),
                   ("Processor", "cpu"), ("Memory", "memory"),
                   ("Graphics", "gpu"), ("Motherboard", "motherboard"),
-                  ("BIOS", "bios"), ("Storage", "storage")]
+                  ("BIOS", "bios"), ("Storage", "storage"), ("Security", "security")]
         for index, (label, key) in enumerate(fields):
             card = ttk.Frame(grid, style="Panel.TFrame", padding=(16, 14))
             card.grid(row=index // 3, column=index % 3, sticky="nsew", padx=5, pady=5)
@@ -241,6 +241,19 @@ class SpooferDiagnosticsApp:
         ttk.Label(self.diagnostics_tab, text="System checks", style="Heading.TLabel").pack(anchor="w")
         ttk.Label(self.diagnostics_tab, text="Checks are informational and evidence-based; warnings are not automatic diagnoses.",
                   style="Muted.TLabel").pack(anchor="w", pady=(4, 0))
+        self.check_summary = {}
+        summary_bar = ttk.Frame(self.diagnostics_tab)
+        summary_bar.pack(fill="x", pady=(10, 4))
+        for label, key, color in (("PASSED", "ok", "#71d6b0"), ("WARNINGS", "warning", "#f2c879"),
+                                  ("INFO", "info", "#9eb4d1"), ("TOTAL", "total", "#e7eef8")):
+            tile = tk.Frame(summary_bar, bg="#131f31", padx=14, pady=10)
+            tile.pack(side="left", fill="x", expand=True, padx=(0, 8))
+            tk.Label(tile, text=label, bg="#131f31", fg="#8296b1",
+                     font=("Segoe UI Semibold", 8)).pack(anchor="w")
+            value = tk.StringVar(value="—")
+            tk.Label(tile, textvariable=value, bg="#131f31", fg=color,
+                     font=("Segoe UI Semibold", 18)).pack(anchor="w", pady=(3, 0))
+            self.check_summary[key] = value
         self.check_tree = self._tree(self.diagnostics_tab, ("status", "name", "detail"),
                                       ("Status", "Check", "Evidence"))
         self.check_tree.column("status", width=100)
@@ -355,6 +368,18 @@ class SpooferDiagnosticsApp:
         self.summary["storage"].set(", ".join(disk_names[:2]) +
             (f"  +{len(disk_names) - 2} more" if len(disk_names) > 2 else "")
             if disk_names else "Not reported")
+        tpm = inv.get("tpm") or {}
+        secure_boot = inv.get("secure_boot")
+        security_parts = []
+        if tpm.get("TpmPresent") is True:
+            security_parts.append("TPM ready" if tpm.get("TpmReady") is True else "TPM detected")
+        elif tpm.get("TpmPresent") is False:
+            security_parts.append("No TPM reported")
+        if secure_boot is True:
+            security_parts.append("Secure Boot on")
+        elif secure_boot is False:
+            security_parts.append("Secure Boot off")
+        self.summary["security"].set(" • ".join(security_parts) if security_parts else "Not reported")
 
         for tree in (self.hardware_tree, self.check_tree):
             for item in tree.get_children():
@@ -362,10 +387,13 @@ class SpooferDiagnosticsApp:
         native = inv.get("native_system") or {}
         groups = [("Operating system", inv.get("operating_system", {})),
                   ("Computer", inv.get("computer", {})), ("Processor", inv.get("processor", {})),
-                  ("Motherboard", inv.get("baseboard", {})), ("BIOS", inv.get("bios", {}))]
+                  ("Motherboard", inv.get("baseboard", {})), ("BIOS", inv.get("bios", {})),
+                  ("TPM", inv.get("tpm", {})), ("Platform security", {"Secure Boot": inv.get("secure_boot")})]
         if native:
             groups.append(("Native system", {key: value for key, value in native.items() if key != "volumes"}))
             groups += [("Native storage volume", item) for item in native.get("volumes", [])]
+        groups += [("Processor package", item) for item in inv.get("processors", [])]
+        groups += [("Physical disk health", item) for item in inv.get("physical_disks", [])]
         groups += [("Graphics", item) for item in inv.get("graphics", [])]
         groups += [("Memory module", item) for item in inv.get("memory_modules", [])]
         groups += [("Disk", item) for item in inv.get("disks", [])]
@@ -383,6 +411,12 @@ class SpooferDiagnosticsApp:
             for key, value in values.items():
                 self._hardware_rows.append((category, key, self._format_value(key, value)))
         self._filter_hardware()
+        counts = {status: sum(1 for item in report["checks"] if str(item.get("status", "")).upper() == status)
+                  for status in ("OK", "WARNING", "INFO")}
+        self.check_summary["ok"].set(str(counts["OK"]))
+        self.check_summary["warning"].set(str(counts["WARNING"]))
+        self.check_summary["info"].set(str(counts["INFO"]))
+        self.check_summary["total"].set(str(len(report["checks"])))
         for check in report["checks"]:
             self.check_tree.insert("", "end", values=(check["status"], check["name"], check["detail"]),
                                    tags=(str(check["status"]).upper(),))
