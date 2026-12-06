@@ -15,7 +15,7 @@ A Windows-first native desktop application for hardware inventory, system checks
 - Native DLL discovery works in source and PyInstaller one-file builds; validated native facts supplement rather than replace CIM inventory.
 - Native response validation rejects unexpected fields and inconsistent memory/volume values; native failures are isolated from the main scan.
 - Evidence-based checks for device-manager errors, reported disk status, low storage, battery charge, graphics status, and system uptime. Unknown health values remain INFO rather than being presented as healthy.
-- Local scan history (last 30 scans) under the current Windows user's LocalAppData folder.
+- Local scan history (last 30 scans) under the current Windows user's LocalAppData folder, with privacy-safe hardware snapshots and a two-scan comparison view.
 - Export self-contained JSON and HTML reports.
 - Portable fallback for non-Windows systems.
 - No third-party runtime dependencies; the packaged Windows executable includes its runtime dependencies.
@@ -65,7 +65,7 @@ The standalone executable is written to `dist\SpooferDiagnostics.exe`.
 python -m unittest discover -s tests -v
 ```
 
-GitHub Actions runs the Python unit suite, configures/builds/tests the C++20 engine with MSVC and CTest, verifies Tkinter, bundles the native DLL into the one-file GUI executable, checks the output, launches the packaged GUI for a startup smoke test, and uploads the executable as a 30-day workflow artifact. The artifact is not an installer or a signed release.
+GitHub Actions runs the Python unit suite, configures/builds/tests the C++20 engine with MSVC and CTest, exercises the real Python-to-DLL bridge, verifies Tkinter, bundles the native DLL into the one-file GUI executable, checks the output, launches the packaged GUI for a startup smoke test, and uploads the executable as a 30-day workflow artifact. The artifact is not an installer or a signed release.
 
 ## Known limitations / next development steps
 
