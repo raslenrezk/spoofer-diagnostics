@@ -4,6 +4,7 @@
 
 - Route CLI scans through the shared application scan service so command-line reports include the same diagnostic checks as the desktop app.
 - Add self-contained HTML output to the CLI alongside text and JSON.
+- Convert scan failures into a clear non-zero CLI result instead of an unhandled traceback.
 - Add CLI regression tests for all report formats and output-file failures.
 
 ## 0.6.0 — Collection resilience
