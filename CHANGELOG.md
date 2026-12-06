@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.1 — Consistent command-line reporting
+
+- Route CLI scans through the shared application scan service so command-line reports include the same diagnostic checks as the desktop app.
+- Add self-contained HTML output to the CLI alongside text and JSON.
+- Add CLI regression tests for all report formats and output-file failures.
+
 ## 0.6.0 — Collection resilience
 
 - Isolated each Windows CIM inventory section so an inaccessible or unsupported provider no longer discards unrelated hardware results.
