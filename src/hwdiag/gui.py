@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import queue
 import threading
 import tkinter as tk
@@ -14,6 +15,7 @@ from hwdiag import __version__
 from hwdiag.service import run_scan
 from hwdiag.history import compare_hardware_snapshots, load_history, save_scan
 from hwdiag.reporting import render_html, render_json, render_text
+from hwdiag.logging_config import configure_logging
 
 
 class SpooferDiagnosticsApp:
@@ -323,6 +325,18 @@ class SpooferDiagnosticsApp:
                 "Use the Export buttons to save a report you choose to share.")
         ttk.Label(self.settings_tab, text=body, justify="left", wraplength=850).pack(anchor="w", pady=14)
 
+    def _report_callback_exception(self, exc_type: type[BaseException],
+                                   value: BaseException, traceback: Any) -> None:
+        logging.getLogger("hwdiag").error(
+            "Unhandled desktop UI callback exception",
+            exc_info=(exc_type, value, traceback),
+        )
+        if not self._closing:
+            messagebox.showerror(
+                "Unexpected application error",
+                "An unexpected interface error occurred. Technical details were saved to the local application log.",
+            )
+
     def _on_close(self) -> None:
         self._closing = True
         self.root.destroy()
@@ -342,6 +356,7 @@ class SpooferDiagnosticsApp:
                 report = run_scan()
                 error = None
             except Exception as exc:  # surfaced to the UI; no silent failure
+                logging.getLogger("hwdiag").exception("Inventory scan failed")
                 report, error = None, str(exc)
             self._scan_results.put((report, error))
 
@@ -383,6 +398,7 @@ class SpooferDiagnosticsApp:
         try:
             save_scan(report)
         except (OSError, ValueError, TypeError) as exc:
+            logging.getLogger("hwdiag").exception("Scan completed but history could not be saved")
             self.status_var.set(f"Scan succeeded; history could not be saved: {exc}")
         self._populate(report)
         self._show_history()
@@ -603,10 +619,13 @@ class SpooferDiagnosticsApp:
             Path(path).write_text(content + "\n", encoding="utf-8")
             messagebox.showinfo("Export complete", f"Report saved to:\n{path}")
         except OSError as exc:
+            logging.getLogger("hwdiag").exception("Report export failed")
             messagebox.showerror("Export failed", str(exc))
 
 
 def run_app() -> None:
+    configure_logging()
     root = tk.Tk()
-    SpooferDiagnosticsApp(root)
+    app = SpooferDiagnosticsApp(root)
+    root.report_callback_exception = app._report_callback_exception
     root.mainloop()
