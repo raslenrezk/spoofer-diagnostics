@@ -11,6 +11,8 @@ import shutil
 import subprocess
 from typing import Any
 
+from hwdiag.native_bridge import collect_native_system_facts
+
 
 def _run_powershell_json(script: str, timeout: int = 35) -> Any:
     executable = shutil.which("powershell") or shutil.which("pwsh")
@@ -139,15 +141,27 @@ def collect_portable_inventory() -> dict[str, Any]:
 
 
 def collect_inventory() -> dict[str, Any]:
-    """Select the best available read-only collector, preserving fallback details."""
-    if platform.system() == "Windows":
-        try:
-            return collect_windows_inventory()
-        except (RuntimeError, OSError, subprocess.SubprocessError, json.JSONDecodeError) as exc:
-            fallback = collect_portable_inventory()
-            fallback["collection_warning"] = (
-                "Windows CIM collection failed; portable platform data was used. "
-                f"Reason: {exc}"
-            )
-            return fallback
-    return collect_portable_inventory()
+    """Collect the primary inventory and enrich it with optional native Win32 facts."""
+    if platform.system() != "Windows":
+        return collect_portable_inventory()
+
+    try:
+        inventory = collect_windows_inventory()
+    except (RuntimeError, OSError, subprocess.SubprocessError, json.JSONDecodeError) as exc:
+        inventory = collect_portable_inventory()
+        inventory["collection_warning"] = (
+            "Windows CIM collection failed; portable platform data was used. "
+            f"Reason: {exc}"
+        )
+
+    try:
+        native = collect_native_system_facts()
+        if native is not None:
+            inventory["native_system"] = native
+            inventory["collection_sources"] = sorted({
+                str(inventory.get("source", "unknown")), "win32_native"
+            })
+    except (OSError, RuntimeError, ValueError, UnicodeError) as exc:
+        # The native extension is an enhancement, never a single point of failure.
+        inventory["native_probe_warning"] = f"Native probe unavailable: {exc}"
+    return inventory
