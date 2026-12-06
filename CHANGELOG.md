@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 — Collection resilience
+
+- Isolated each Windows CIM inventory section so an inaccessible or unsupported provider no longer discards unrelated hardware results.
+- Added explicit per-section collection error reporting; unavailable data remains distinct from a detected hardware fault.
+- Surfaced partial-collection details in diagnostics and JSON/HTML/text reports.
+- Kept the portable collector schema consistent and added regression coverage for partial results and HTML escaping.
+
 ## 0.5.0 — Desktop workflow improvements
 
 - Added processor-package enumeration, Windows physical-disk health signals, TPM readiness/version and Secure Boot state where supported.
