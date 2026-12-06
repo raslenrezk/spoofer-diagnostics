@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import queue
 import threading
 import tkinter as tk
 from datetime import datetime
@@ -28,10 +29,12 @@ class SpooferDiagnosticsApp:
         self._closing = False
         self._sort_directions: dict[tuple[str, str], bool] = {}
         self._check_rows: list[tuple[str, str, str]] = []
+        self._scan_results: queue.Queue[tuple[dict[str, Any] | None, str | None]] = queue.Queue()
         self._build_style()
         self._build_layout()
         self._show_history()
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
+        self.root.after(100, self._poll_scan_result)
         self.root.after(350, self.scan)
 
     def _build_style(self) -> None:
@@ -343,12 +346,22 @@ class SpooferDiagnosticsApp:
                 error = None
             except Exception as exc:  # surfaced to the UI; no silent failure
                 report, error = None, str(exc)
-            try:
-                self.root.after(0, lambda: self._scan_finished(report, error))
-            except tk.TclError:
-                pass  # Window closed while the scan worker was running.
+            self._scan_results.put((report, error))
 
-        threading.Thread(target=worker, daemon=True).start()
+        threading.Thread(target=worker, name="hwdiag-inventory-scan", daemon=True).start()
+
+    def _poll_scan_result(self) -> None:
+        """Consume worker results on Tk's main thread; workers never call Tk APIs."""
+        if self._closing:
+            return
+        try:
+            report, error = self._scan_results.get_nowait()
+        except queue.Empty:
+            pass
+        else:
+            self._scan_finished(report, error)
+        if not self._closing:
+            self.root.after(100, self._poll_scan_result)
 
     def _scan_finished(self, report: dict[str, Any] | None, error: str | None) -> None:
         if self._closing:
