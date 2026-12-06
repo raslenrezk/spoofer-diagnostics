@@ -248,12 +248,14 @@ class SpooferDiagnosticsApp:
         for tree in (self.hardware_tree, self.check_tree):
             for item in tree.get_children():
                 tree.delete(item)
-        native = inv.get("native_system") or {}\n        groups = [("Operating system", inv.get("operating_system", {})),
+        native = inv.get("native_system") or {}
+        groups = [("Operating system", inv.get("operating_system", {})),
                   ("Computer", inv.get("computer", {})), ("Processor", inv.get("processor", {})),
                   ("Motherboard", inv.get("baseboard", {})), ("BIOS", inv.get("bios", {}))]
         if native:
             groups.append(("Native system", {key: value for key, value in native.items() if key != "volumes"}))
-            groups += [("Native storage volume", item) for item in native.get("volumes", [])]\n        groups += [("Graphics", item) for item in inv.get("graphics", [])]
+            groups += [("Native storage volume", item) for item in native.get("volumes", [])]
+        groups += [("Graphics", item) for item in inv.get("graphics", [])]
         groups += [("Memory module", item) for item in inv.get("memory_modules", [])]
         groups += [("Disk", item) for item in inv.get("disks", [])]
         groups += [("Network adapter", item) for item in inv.get("network_adapters", [])]
