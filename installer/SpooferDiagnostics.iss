@@ -1,5 +1,5 @@
 #define AppName "Spoofer Diagnostics"
-#define AppVersion "0.6.1"
+#define AppVersion "0.7.0"
 #define AppExeName "SpooferDiagnostics.exe"
 
 [Setup]
@@ -21,7 +21,7 @@ SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
 RestartApplications=no
-VersionInfoVersion=0.6.1.0
+VersionInfoVersion=0.7.0.0
 VersionInfoCompany=Spoofer Diagnostics
 VersionInfoDescription=Read-only Windows hardware inventory and system diagnostics
 VersionInfoProductName={#AppName}
