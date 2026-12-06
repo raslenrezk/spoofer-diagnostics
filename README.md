@@ -84,4 +84,4 @@ GitHub Actions runs the Python unit suite, configures/builds/tests the C++20 eng
 
 ## Development
 
-The Python package is under `src/hwdiag`. The GUI is `gui.py`; collection is `collectors.py`; diagnostic rules are `diagnostics.py`; reports are `reporting.py`; local history is `history.py`.
+The Python package is under `src/hwdiag`. The desktop interface is `gui.py`; scan orchestration is `service.py`; Windows and portable collection is `collectors.py`; diagnostic rules are `diagnostics.py`; reports are `reporting.py`; local history is `history.py`.
