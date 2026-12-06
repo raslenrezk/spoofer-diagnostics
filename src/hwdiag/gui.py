@@ -628,4 +628,7 @@ def run_app() -> None:
     root = tk.Tk()
     app = SpooferDiagnosticsApp(root)
     root.report_callback_exception = app._report_callback_exception
-    root.mainloop()
+    try:
+        root.mainloop()
+    finally:
+        logging.shutdown()
