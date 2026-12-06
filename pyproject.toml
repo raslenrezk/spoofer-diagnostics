@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "spoofer-diagnostics"
-version = "0.6.1"
+version = "0.7.0"
 description = "Windows desktop hardware and system diagnostics"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -22,3 +22,6 @@ package-dir = {"" = "src"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+hwdiag = ["qml/*.qml"]
