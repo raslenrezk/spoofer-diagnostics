@@ -31,6 +31,10 @@ class ReportingTests(unittest.TestCase):
         self.assertEqual(report["mode"], "read_only")
         self.assertEqual(report["inventory"], self.inventory)
 
+    def test_report_schema_version_tracks_inventory_contract(self):
+        report = build_report(self.inventory)
+        self.assertEqual(report["schema_version"], "1.2")
+
     def test_json_is_valid_and_preserves_inventory(self):
         report = build_report(self.inventory)
         decoded = json.loads(render_json(report))
