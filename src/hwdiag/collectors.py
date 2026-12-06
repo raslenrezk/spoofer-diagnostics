@@ -78,7 +78,7 @@ $volumes = @(Get-CimInstance Win32_LogicalDisk |
   Where-Object { $_.DriveType -eq 3 } |
   Select-Object DeviceID, VolumeName, FileSystem, Size, FreeSpace, DriveType)
 $audio = @(Get-CimInstance Win32_SoundDevice -ErrorAction SilentlyContinue |
-  Select-Object Name, Manufacturer, ProductName, Status, Availability, DeviceID)
+  Select-Object Name, Manufacturer, ProductName, Status, Availability)
 $usb = @(Get-CimInstance Win32_USBController -ErrorAction SilentlyContinue |
   Select-Object Name, Manufacturer, ProtocolSupported, Status, Availability)
 $monitors = @(Get-CimInstance Win32_DesktopMonitor -ErrorAction SilentlyContinue |
