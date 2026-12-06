@@ -14,9 +14,9 @@ ApplicationWindow {
     color: "#0b1018"
 
     property int currentPage: 0
+    property string hardwareCategory: "processor"
     property string pageTitle: ["Overview", "Hardware inventory", "Diagnostics", "Reports & history", "About"][currentPage]
 
-    FontLoader { id: uiFont; source: "qrc:/qt-project.org/fonts/Roboto" }
 
     component Surface: Rectangle {
         color: "#111a27"
@@ -323,7 +323,7 @@ ApplicationWindow {
                                     delegate: Button {
                                         required property var modelData
                                         Layout.fillWidth: true; implicitHeight: 40
-                                        onClicked: diagnostics.selectCategory(modelData.key)
+                                        onClicked: { hardwareCategory = modelData.key; diagnostics.selectCategory(modelData.key) }
                                         background: Rectangle { radius: 8; color: modelData.key === hardwareCategory ? "#1b2d44" : (parent.hovered ? "#172333" : "transparent") }
                                         contentItem: RowLayout {
                                             Text { text: modelData.label; color: "#cbd7e5"; font.pixelSize: 11; Layout.fillWidth: true }
