@@ -50,6 +50,7 @@ def save_scan(report: dict[str, Any]) -> None:
     history = _read_history_for_update()
     inventory = report.get("inventory", {})
     snapshot = {key: inventory.get(key) for key in SNAPSHOT_FIELDS if key in inventory}
+    snapshot["_primary_source"] = inventory.get("source")
     history.insert(0, {
         "generated_at": report.get("generated_at"),
         "computer": inventory.get("computer", {}),
@@ -71,11 +72,19 @@ def save_scan(report: dict[str, Any]) -> None:
 
 
 def compare_hardware_snapshots(older: dict[str, Any], newer: dict[str, Any]) -> list[dict[str, Any]]:
-    """Compare whitelisted non-unique inventory sections between two scans."""
+    """Compare only categories present in both scans from the same primary collector."""
+    old_source = older.get("_primary_source")
+    new_source = newer.get("_primary_source")
+    if old_source != new_source:
+        return [{"category": "collection_source", "before": old_source, "after": new_source}]
+
     changes: list[dict[str, Any]] = []
     for category in SNAPSHOT_FIELDS:
-        before = older.get(category)
-        after = newer.get(category)
+        # Missing data means "not collected", not "device removed".
+        if category not in older or category not in newer:
+            continue
+        before = older[category]
+        after = newer[category]
         if json.dumps(before, sort_keys=True, ensure_ascii=False) != json.dumps(after, sort_keys=True, ensure_ascii=False):
             changes.append({"category": category, "before": before, "after": after})
     return changes
