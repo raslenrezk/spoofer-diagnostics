@@ -29,6 +29,7 @@ def render_text(report: dict[str, Any]) -> str:
         ("Processor", inventory.get("processor", {})),
         ("Baseboard", inventory.get("baseboard", {})),
         ("BIOS", inventory.get("bios", {})),
+        ("Native system", {key: value for key, value in (inventory.get("native_system") or {}).items() if key != "volumes"}),
     ]
     lines = [
         "SPOOFER DIAGNOSTICS",
@@ -62,6 +63,9 @@ def render_text(report: dict[str, Any]) -> str:
         for check in checks:
             lines.append(f"  {check.get('status', 'INFO')}: {check.get('name', '')} — {check.get('detail', '')}")
         lines.append("")
+    native_warning = inventory.get("native_probe_warning")
+    if native_warning:
+        lines.extend(["[Native probe warning]", f"  {native_warning}", ""])
     warning = inventory.get("collection_warning")
     if warning:
         lines.extend(["[Warning]", f"  {warning}", ""])
@@ -117,6 +121,8 @@ th{color:#9fc1ff;width:30%}.status{font-weight:700}footer{margin-top:32px;color:
             chunks.append(f"<tr><th class='status'>{esc(check.get('status'))}</th>"
                           f"<td><strong>{esc(check.get('name'))}</strong><br>{esc(check.get('detail'))}</td></tr>")
         chunks.append("</table></div>")
+    if inventory.get("native_probe_warning"):
+        chunks.append(f"<h2>Native probe warning</h2><div class='panel'>{esc(inventory['native_probe_warning'])}</div>")
     if inventory.get("collection_warning"):
         chunks.append(f"<h2>Collection warning</h2><div class='panel'>{esc(inventory['collection_warning'])}</div>")
     chunks.append("<footer>Unique hardware identifiers and serial numbers are not collected. "
