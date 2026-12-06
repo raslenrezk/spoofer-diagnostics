@@ -20,8 +20,8 @@ class SpooferDiagnosticsApp:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
         self.root.title(f"Spoofer Diagnostics — v{__version__}")
-        self.root.geometry("1040x720")
-        self.root.minsize(820, 580)
+        self.root.geometry("1240x800")
+        self.root.minsize(980, 650)
         self.root.configure(bg="#101722")
         self.report: dict[str, Any] | None = None
         self._scan_active = False
@@ -179,7 +179,8 @@ class SpooferDiagnosticsApp:
         grid.pack(fill="x", pady=(2, 14))
         fields = [("Operating system", "os"), ("Computer", "computer"),
                   ("Processor", "cpu"), ("Memory", "memory"),
-                  ("Graphics", "gpu"), ("BIOS", "bios")]
+                  ("Graphics", "gpu"), ("Motherboard", "motherboard"),
+                  ("BIOS", "bios"), ("Storage", "storage")]
         for index, (label, key) in enumerate(fields):
             card = ttk.Frame(grid, style="Panel.TFrame", padding=(16, 14))
             card.grid(row=index // 3, column=index % 3, sticky="nsew", padx=5, pady=5)
@@ -326,6 +327,8 @@ class SpooferDiagnosticsApp:
         inv = report.get("inventory", {})
         os_info, computer = inv.get("operating_system", {}), inv.get("computer", {})
         cpu, bios = inv.get("processor", {}), inv.get("bios", {})
+        board = inv.get("baseboard", {})
+        disks = inv.get("disks", [])
         graphics = inv.get("graphics", [])
         ram = computer.get("TotalPhysicalMemory") or (inv.get("native_system") or {}).get("physical_memory_bytes")
         self.summary["os"].set(os_info.get("Caption") or os_info.get("system") or "Not reported")
@@ -334,7 +337,13 @@ class SpooferDiagnosticsApp:
         self.summary["cpu"].set(cpu.get("Name") or cpu.get("name") or "Not reported")
         self.summary["memory"].set(f"{ram / (1024 ** 3):.1f} GiB" if isinstance(ram, (int, float)) else "Not reported")
         self.summary["gpu"].set(", ".join(x.get("Name", "Unknown") for x in graphics) or "Not reported")
+        self.summary["motherboard"].set(" ".join(str(x) for x in
+            [board.get("Manufacturer"), board.get("Product")] if x) or "Not reported")
         self.summary["bios"].set(bios.get("SMBIOSBIOSVersion") or "Not reported")
+        disk_names = [str(item.get("Model")) for item in disks if item.get("Model")]
+        self.summary["storage"].set(", ".join(disk_names[:2]) +
+            (f"  +{len(disk_names) - 2} more" if len(disk_names) > 2 else "")
+            if disk_names else "Not reported")
 
         for tree in (self.hardware_tree, self.check_tree):
             for item in tree.get_children():
