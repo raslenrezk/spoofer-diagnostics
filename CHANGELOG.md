@@ -6,6 +6,8 @@
 - Added explicit per-section collection error reporting; unavailable data remains distinct from a detected hardware fault.
 - Surfaced partial-collection details in diagnostics and JSON/HTML/text reports.
 - Kept the portable collector schema consistent and added regression coverage for partial results and HTML escaping.
+- Moved scan orchestration into an interface-independent service and routed worker results through a main-thread queue, keeping all Tk operations on the UI thread.
+- Added a live Windows inventory smoke test to CI and reduced workflow permissions to read-only; build artifacts are published without committing generated binaries.
 
 ## 0.5.0 — Desktop workflow improvements
 
