@@ -56,6 +56,18 @@ python -m pip install -e .
 python -m hwdiag
 ```
 
+## Generate a command-line report
+
+The `hwdiag` command uses the same scan service and diagnostic checks as the desktop application:
+
+```powershell
+hwdiag scan --format text
+hwdiag scan --format json --output .\reports\system.json
+hwdiag scan --format html --output .\reports\system.html
+```
+
+The CLI supports text, JSON, and self-contained HTML reports. It does not start the desktop interface.
+
 ## Build a Windows executable yourself
 
 On Windows with Python 3.11, the Python launcher, CMake 3.24+, and Visual Studio C++ Build Tools installed:
