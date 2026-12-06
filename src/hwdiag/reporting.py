@@ -47,9 +47,9 @@ def render_text(report: dict[str, Any]) -> str:
         lines.append("")
     for title, key in [("Graphics", "graphics"), ("Memory modules", "memory_modules"),
                        ("Disks", "disks"), ("Network adapters", "network_adapters"),
-                       ("Storage volumes", "volumes"), ("Device issues", "device_issues")]:
+                       ("Storage volumes", "volumes"), ("Native storage volumes", "native_volumes"), ("Device issues", "device_issues")]:
         lines.append(f"[{title}]")
-        items = inventory.get(key, [])
+        items = (inventory.get("native_system") or {}).get("volumes", []) if key == "native_volumes" else inventory.get(key, [])
         if not items:
             lines.append("  Not available")
         for index, item in enumerate(items, 1):
@@ -93,6 +93,7 @@ th{color:#9fc1ff;width:30%}.status{font-weight:700}footer{margin-top:32px;color:
         ("Processor", inventory.get("processor", {})),
         ("Motherboard", inventory.get("baseboard", {})),
         ("BIOS", inventory.get("bios", {})),
+        ("Native system", {key: value for key, value in (inventory.get("native_system") or {}).items() if key != "volumes"}),
     ]
     for title, values in sections:
         chunks.append(f"<h2>{esc(title)}</h2><div class='panel'><table>")
