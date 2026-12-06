@@ -57,6 +57,14 @@ class CliTests(unittest.TestCase):
             ), redirect_stdout(StringIO()):
                 self.assertEqual(main(), 2)
 
+    def test_scan_failure_returns_nonzero_without_fake_report(self):
+        error_output = StringIO()
+        with patch("sys.argv", ["hwdiag", "scan"]), patch(
+            "hwdiag.cli.run_scan", side_effect=RuntimeError("PowerShell unavailable")
+        ), redirect_stdout(StringIO()), redirect_stderr(error_output):
+            self.assertEqual(main(), 1)
+        self.assertIn("Scan failed: PowerShell unavailable", error_output.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()
