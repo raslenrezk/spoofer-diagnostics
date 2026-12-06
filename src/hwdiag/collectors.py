@@ -161,7 +161,7 @@ def collect_inventory() -> dict[str, Any]:
             inventory["collection_sources"] = sorted({
                 str(inventory.get("source", "unknown")), "win32_native"
             })
-    except (OSError, RuntimeError, ValueError, UnicodeError) as exc:
+    except (OSError, RuntimeError, ValueError, UnicodeError, AttributeError, TypeError) as exc:
         # The native extension is an enhancement, never a single point of failure.
         inventory["native_probe_warning"] = f"Native probe unavailable: {exc}"
     return inventory
