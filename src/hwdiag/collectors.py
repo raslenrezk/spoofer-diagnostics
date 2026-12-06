@@ -91,8 +91,11 @@ $deviceIssues = @(Get-CimInstance Win32_PnPEntity |
   Select-Object Name, Manufacturer, ConfigManagerErrorCode, Status)
 $batteries = @(Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue |
   Select-Object Name, Description, BatteryStatus, Chemistry, DesignCapacity, FullChargeCapacity, EstimatedChargeRemaining, EstimatedRunTime, MaxBatteryError, Status)
-$physicalDisks = @(Get-PhysicalDisk -ErrorAction SilentlyContinue |
-  Select-Object FriendlyName, MediaType, BusType, Size, HealthStatus, OperationalStatus, FirmwareVersion, SpindleSpeed)
+$physicalDisks = @()
+try {
+  $physicalDisks = @(Get-PhysicalDisk -ErrorAction Stop |
+    Select-Object FriendlyName, MediaType, BusType, Size, HealthStatus, OperationalStatus, FirmwareVersion, SpindleSpeed)
+} catch { $physicalDisks = @() }
 $tpm = $null
 try {
   $tpm = Get-Tpm -ErrorAction Stop | Select-Object TpmPresent, TpmReady, TpmEnabled, TpmActivated, ManufacturerId, ManufacturerIdTxt, ManufacturerVersion, SpecVersion
