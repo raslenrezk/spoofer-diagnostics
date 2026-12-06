@@ -122,6 +122,26 @@ def run_checks(inventory: dict[str, Any]) -> list[dict[str, str]]:
         except (ValueError, TypeError, OverflowError):
             add("System uptime", "INFO", "Windows reported a boot time that could not be parsed.")
 
+    native = inventory.get("native_system") or {}
+    if native:
+        logical = native.get("logical_processor_count")
+        add("Native Win32 probe", "OK", "Native system facts were collected and schema-validated.")
+        add("Logical processor count", "OK" if isinstance(logical, int) and logical > 0 else "INFO",
+            f"{logical} logical processor(s) reported" if logical else "Processor count unavailable.")
+        native_memory = native.get("physical_memory_bytes")
+        if isinstance(native_memory, int) and native_memory > 0:
+            add("Native physical memory cross-check", "INFO",
+                f"{native_memory / (1024 ** 3):.1f} GiB reported by Win32 GlobalMemoryStatusEx.")
+        for volume in native.get("volumes") or []:
+            total, free = volume.get("total_bytes"), volume.get("free_bytes")
+            if isinstance(total, int) and total > 0 and isinstance(free, int):
+                percent = max(0, min(free, total)) / total * 100
+                add(f"Native storage capacity — {volume.get('root', 'Volume')}",
+                    "WARNING" if percent < 10 else "OK",
+                    f"{free / (1024 ** 3):.1f} GiB free of {total / (1024 ** 3):.1f} GiB ({percent:.0f}% free); native Win32 source.")
+    if inventory.get("native_probe_warning"):
+        add("Native probe availability", "INFO", str(inventory["native_probe_warning"]))
+
     if inventory.get("collection_warning"):
         add("Collection method", "WARNING", str(inventory["collection_warning"]))
     else:
