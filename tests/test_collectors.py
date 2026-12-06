@@ -47,13 +47,17 @@ class CollectorTests(unittest.TestCase):
         inventory = collect_portable_inventory()
         for key in ("disks", "partitions", "network_adapters", "audio_devices",
                     "usb_controllers", "monitors", "system_slots", "volumes",
-                    "device_issues", "batteries"):
+                    "device_issues", "batteries", "processors", "physical_disks"):
             self.assertEqual(inventory[key], [])
 
     def test_windows_inventory_normalizes_expanded_sections(self):
         payload = {
             "operating_system": {"Caption": "Windows"},
             "processor": {"Name": "Example CPU", "L3CacheSize": 32},
+            "processors": [{"Name": "Example CPU"}, {"Name": "Second CPU"}],
+            "physical_disks": {"FriendlyName": "Example SSD", "HealthStatus": "Healthy"},
+            "tpm": {"TpmPresent": True, "TpmReady": True, "SpecVersion": "2.0"},
+            "secure_boot": True,
             "partitions": {"DiskIndex": 0, "Size": 1024},
             "audio_devices": {"Name": "Audio"},
             "usb_controllers": [{"Name": "USB"}, None],
@@ -63,18 +67,24 @@ class CollectorTests(unittest.TestCase):
         with patch("hwdiag.collectors._run_powershell_json", return_value=payload):
             inventory = collect_windows_inventory()
         self.assertEqual(inventory["processor"]["L3CacheSize"], 32)
+        self.assertEqual(len(inventory["processors"]), 2)
+        self.assertEqual(inventory["physical_disks"][0]["HealthStatus"], "Healthy")
+        self.assertTrue(inventory["tpm"]["TpmReady"])
+        self.assertTrue(inventory["secure_boot"])
         self.assertEqual(inventory["partitions"], [{"DiskIndex": 0, "Size": 1024}])
         self.assertEqual(inventory["audio_devices"], [{"Name": "Audio"}])
         self.assertEqual(inventory["usb_controllers"], [{"Name": "USB"}])
         self.assertEqual(inventory["monitors"], [{"Name": "Display"}])
         self.assertEqual(inventory["system_slots"], [])
+        self.assertEqual(inventory["processors"], [])
+        self.assertEqual(inventory["physical_disks"], [])
 
     def test_windows_query_does_not_select_persistent_identifiers(self):
         with patch("hwdiag.collectors._run_powershell_json") as run_query:
             run_query.return_value = {"operating_system": {"Caption": "Windows"}}
             collect_windows_inventory()
         query = run_query.call_args.args[0].lower()
-        for forbidden in ("serialnumber", "uuid", "macaddress", "pnpdeviceid", "processorid"):
+        for forbidden in ("serialnumber", "uuid", "macaddress", "pnpdeviceid", "processorid", "systemserialnumber", "productserialnumber"):
             self.assertNotIn(forbidden, query)
 
 
