@@ -16,7 +16,7 @@ A Windows-first native desktop application for hardware inventory, system checks
 - Native DLL discovery works in source and PyInstaller one-file builds; validated native facts supplement rather than replace CIM inventory.
 - Native response validation rejects unexpected fields and inconsistent memory/volume values; native failures are isolated from the main scan.
 - Evidence-based checks for device-manager errors, reported disk status, low storage, battery charge, graphics status, and system uptime. Missing/unknown health values remain INFO rather than being presented as healthy or faulty.
-- Local scan history (last 30 scans) under the current Windows user's LocalAppData folder, with privacy-safe hardware snapshots and a two-scan comparison view.
+- Local scan history (last 30 scans) under the current Windows user's LocalAppData folder, with privacy-safe hardware snapshots and a two-scan comparison view that accounts for incomplete collection.
 - Rotating application logs for troubleshooting unexpected scan, export, and interface errors (`%LOCALAPPDATA%\SpooferDiagnostics\logs\app.log`).
 - Export self-contained JSON, HTML, and plain-text reports.
 - Search/filter hardware inventory instantly and copy selected rows to the clipboard.
