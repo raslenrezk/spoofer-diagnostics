@@ -13,7 +13,7 @@ from hwdiag import __version__
 from hwdiag.collectors import collect_inventory
 from hwdiag.diagnostics import run_checks
 from hwdiag.history import compare_hardware_snapshots, load_history, save_scan
-from hwdiag.reporting import build_report, render_html, render_json
+from hwdiag.reporting import build_report, render_html, render_json, render_text
 
 
 class SpooferDiagnosticsApp:
@@ -222,11 +222,20 @@ class SpooferDiagnosticsApp:
         ttk.Label(self.hardware_tab, text="Collected hardware inventory", style="Heading.TLabel").pack(anchor="w")
         ttk.Label(self.hardware_tab, text="Only non-unique model and capability information is displayed.",
                   style="Muted.TLabel").pack(anchor="w", pady=(4, 0))
+        toolbar = ttk.Frame(self.hardware_tab)
+        toolbar.pack(fill="x", pady=(12, 0))
+        ttk.Label(toolbar, text="Filter inventory", style="Muted.TLabel").pack(side="left", padx=(0, 10))
+        self.hardware_search_var = tk.StringVar()
+        search = ttk.Entry(toolbar, textvariable=self.hardware_search_var, width=34)
+        search.pack(side="left", fill="x", expand=True)
+        self.hardware_search_var.trace_add("write", lambda *_: self._filter_hardware())
+        ttk.Button(toolbar, text="Copy selected", command=self._copy_hardware_selection).pack(side="left", padx=(8, 0))
+        self._hardware_rows: list[tuple[str, str, str]] = []
         self.hardware_tree = self._tree(self.hardware_tab, ("category", "property", "value"),
                                         ("Category", "Property", "Value"))
-        self.hardware_tree.column("category", width=150)
-        self.hardware_tree.column("property", width=230)
-        self.hardware_tree.column("value", width=500)
+        self.hardware_tree.column("category", width=170)
+        self.hardware_tree.column("property", width=240)
+        self.hardware_tree.column("value", width=560)
 
     def _build_diagnostics(self) -> None:
         ttk.Label(self.diagnostics_tab, text="System checks", style="Heading.TLabel").pack(anchor="w")
@@ -248,6 +257,8 @@ class SpooferDiagnosticsApp:
         actions.pack(fill="x", pady=12)
         ttk.Button(actions, text="Export JSON", command=self.export_json).pack(side="left", padx=(0, 8))
         ttk.Button(actions, text="Export HTML", command=self.export_html).pack(side="left", padx=(0, 8))
+        ttk.Button(actions, text="Export TXT", command=self.export_text).pack(side="left", padx=(0, 8))
+        ttk.Button(actions, text="Refresh history", command=self._show_history).pack(side="left", padx=(0, 8))
         ttk.Button(actions, text="Compare two scans", command=self.compare_history).pack(side="left")
         self.history_tree = self._tree(self.reports_tab, ("date", "computer", "processor", "checks"),
                                        ("Scan date", "Computer", "Processor", "Checks"))
@@ -367,12 +378,38 @@ class SpooferDiagnosticsApp:
         groups += [("Battery", item) for item in inv.get("batteries", [])]
         groups += [("Storage volume", item) for item in inv.get("volumes", [])]
         groups += [("Device issue", item) for item in inv.get("device_issues", [])]
+        self._hardware_rows = []
         for category, values in groups:
             for key, value in values.items():
-                self.hardware_tree.insert("", "end", values=(category, key, self._format_value(key, value)))
+                self._hardware_rows.append((category, key, self._format_value(key, value)))
+        self._filter_hardware()
         for check in report["checks"]:
             self.check_tree.insert("", "end", values=(check["status"], check["name"], check["detail"]),
                                    tags=(str(check["status"]).upper(),))
+
+    def _filter_hardware(self) -> None:
+        """Filter the collected inventory locally without starting another scan."""
+        if not hasattr(self, "hardware_tree"):
+            return
+        query = self.hardware_search_var.get().strip().casefold()
+        for item in self.hardware_tree.get_children():
+            self.hardware_tree.delete(item)
+        for row in self._hardware_rows:
+            if not query or query in " ".join(row).casefold():
+                self.hardware_tree.insert("", "end", values=row)
+
+    def _copy_hardware_selection(self) -> None:
+        selected = self.hardware_tree.selection()
+        if not selected:
+            messagebox.showinfo("Nothing selected", "Select one or more inventory rows first.")
+            return
+        lines = []
+        for item in selected:
+            values = self.hardware_tree.item(item, "values")
+            lines.append(" | ".join(str(value) for value in values))
+        self.root.clipboard_clear()
+        self.root.clipboard_append("\n".join(lines))
+        self.status_var.set(f"Copied {len(lines)} inventory row(s) to clipboard")
 
     @staticmethod
     def _format_value(key: str, value: Any) -> str:
@@ -453,17 +490,25 @@ class SpooferDiagnosticsApp:
     def export_html(self) -> None:
         self._export("html")
 
+    def export_text(self) -> None:
+        self._export("txt")
+
     def _export(self, kind: str) -> None:
         if not self.report:
             messagebox.showinfo("No report yet", "Run a scan before exporting a report.")
             return
-        extension = ".json" if kind == "json" else ".html"
+        formats = {
+            "json": (".json", "JSON report", "*.json", render_json),
+            "html": (".html", "HTML report", "*.html", render_html),
+            "txt": (".txt", "Text report", "*.txt", render_text),
+        }
+        extension, label, pattern, renderer = formats[kind]
         path = filedialog.asksaveasfilename(defaultextension=extension,
-            filetypes=[("JSON report", "*.json")] if kind == "json" else [("HTML report", "*.html")],
+            filetypes=[(label, pattern)],
             initialfile=f"spoofer-diagnostics-{datetime.now():%Y%m%d-%H%M%S}{extension}")
         if not path:
             return
-        content = render_json(self.report) if kind == "json" else render_html(self.report)
+        content = renderer(self.report)
         try:
             Path(path).write_text(content + "\n", encoding="utf-8")
             messagebox.showinfo("Export complete", f"Report saved to:\n{path}")
