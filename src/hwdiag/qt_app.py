@@ -341,12 +341,7 @@ class DiagnosticsController(QObject):
         )
 
 
-def run_app() -> None:
-    configure_logging()
-    app = QApplication(sys.argv)
-    app.setApplicationName("Spoofer Diagnostics")
-    app.setOrganizationName("Spoofer Diagnostics")
-    QQuickStyle.setStyle("Basic")
+def create_qml_engine() -> tuple[QQmlApplicationEngine, DiagnosticsController]:
     controller = DiagnosticsController()
     engine = QQmlApplicationEngine()
     engine.rootContext().setContextProperty("diagnostics", controller)
@@ -354,5 +349,24 @@ def run_app() -> None:
     engine.load(str(qml_file))
     if not engine.rootObjects():
         raise RuntimeError(f"Unable to load Qt Quick interface: {qml_file}")
+    return engine, controller
+
+
+def validate_qml_startup() -> bool:
+    """Load the complete QML tree without entering the desktop event loop."""
+    app = QApplication.instance() or QApplication(["hwdiag-qml-smoke"])
+    QQuickStyle.setStyle("Basic")
+    engine, _controller = create_qml_engine()
+    # Keep both wrappers alive until the QML root is constructed.
+    return bool(engine.rootObjects())
+
+
+def run_app() -> None:
+    configure_logging()
+    app = QApplication(sys.argv)
+    app.setApplicationName("Spoofer Diagnostics")
+    app.setOrganizationName("Spoofer Diagnostics")
+    QQuickStyle.setStyle("Basic")
+    engine, controller = create_qml_engine()
     QTimer.singleShot(350, controller.startScan)
     app.exec()
