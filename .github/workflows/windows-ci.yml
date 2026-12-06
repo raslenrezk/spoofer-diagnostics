@@ -13,7 +13,7 @@ permissions:
 jobs:
   test-and-build:
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,8 +26,17 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[build]"
-      - name: Run unit tests
+      - name: Run Python unit tests
         run: python -m unittest discover -s tests -v
+      - name: Build and test C++20 native engine
+        shell: pwsh
+        run: |
+          cmake -S native -B build-native -A x64
+          if ($LASTEXITCODE -ne 0) { throw "CMake configure failed" }
+          cmake --build build-native --config Release --parallel
+          if ($LASTEXITCODE -ne 0) { throw "Native C++ build failed" }
+          ctest --test-dir build-native -C Release --output-on-failure
+          if ($LASTEXITCODE -ne 0) { throw "Native C++ smoke test failed" }
       - name: Verify Tkinter runtime
         run: python -c "import tkinter; print('Tk', tkinter.TkVersion)"
       - name: Build single-file desktop executable
@@ -53,7 +62,7 @@ jobs:
         run: |
           Copy-Item "dist\\SpooferDiagnostics.exe" "SpooferDiagnostics.exe" -Force
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.email "41898282+users.noreply.github.com"
           git add -- "SpooferDiagnostics.exe"
           git commit -m "Publish Windows desktop executable" || Write-Host "Executable is already up to date"
           git push origin HEAD:desktop-reliability
