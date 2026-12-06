@@ -4,7 +4,7 @@ A Windows-first native desktop application for hardware inventory, system checks
 
 ## Current status
 
-**v0.3.0 — native-integrated desktop application.** The GUI, hardware inventory views, diagnostic checks, local history, and report exporters are implemented. Windows CI builds and smoke-tests a standalone, single-file Windows executable. Physical Windows 10/11 hardware validation is still required before calling the app production-ready.
+**v0.3.1 — native-integrated desktop application.** The GUI, hardware inventory views, diagnostic checks, local history, and report exporters are implemented. Windows CI builds and smoke-tests a standalone, single-file Windows executable. Physical Windows 10/11 hardware validation is still required before calling the app production-ready.
 
 ## Features
 
@@ -14,7 +14,7 @@ A Windows-first native desktop application for hardware inventory, system checks
 - Optional C++20/Win32 engine integrated through a narrow C ABI and Python `ctypes` bridge; reports processor architecture/count, page size, physical/available memory, and fixed-volume capacity.
 - Native DLL discovery works in source and PyInstaller one-file builds; validated native facts supplement rather than replace CIM inventory.
 - Native response validation rejects unexpected fields and inconsistent memory/volume values; native failures are isolated from the main scan.
-- Evidence-based checks for device-manager errors, reported disk status, low storage, battery charge, graphics status, and system uptime. Unknown health values remain INFO rather than being presented as healthy.
+- Evidence-based checks for device-manager errors, reported disk status, low storage, battery charge, graphics status, and system uptime. Missing/unknown health values remain INFO rather than being presented as healthy or faulty.
 - Local scan history (last 30 scans) under the current Windows user's LocalAppData folder, with privacy-safe hardware snapshots and a two-scan comparison view.
 - Export self-contained JSON and HTML reports.
 - Portable fallback for non-Windows systems.

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.1 — Evidence correctness patch
+
+- Missing CPU and unknown GPU data are reported as INFO instead of incorrectly appearing healthy or faulty.
+- Native physical-memory facts are used when CIM does not return installed memory.
+- Invalid battery percentages are treated as unavailable evidence rather than valid readings.
+
+
 ## 0.3.0 — Native-integrated desktop build
 
 - Added a C++20 / Win32 diagnostics DLL with a stable C ABI.

@@ -62,6 +62,32 @@ class ReportingTests(unittest.TestCase):
         self.assertIn("Native storage volumes", text_output)
         self.assertIn("C:\\", html_output)
 
+    def test_missing_processor_model_is_info_not_warning(self):
+        inventory = {**self.inventory, "processor": {}}
+        checks = run_checks(inventory)
+        item = next(check for check in checks if check["name"] == "Processor details")
+        self.assertEqual(item["status"], "INFO")
+
+    def test_unknown_graphics_status_is_info_not_ok(self):
+        inventory = {**self.inventory, "graphics": [{"Name": "GPU", "Status": "Unknown"}]}
+        checks = run_checks(inventory)
+        item = next(check for check in checks if check["name"] == "Graphics adapter status")
+        self.assertEqual(item["status"], "INFO")
+
+    def test_native_memory_is_used_when_cim_memory_is_missing(self):
+        inventory = {**self.inventory, "computer": {},
+                     "native_system": {"physical_memory_bytes": 8 * 1024 ** 3}}
+        checks = run_checks(inventory)
+        item = next(check for check in checks if check["name"] == "Installed memory")
+        self.assertEqual(item["status"], "OK")
+        self.assertIn("8.0 GiB", item["detail"])
+
+    def test_invalid_battery_percentage_is_info(self):
+        inventory = {"batteries": [{"Name": "Battery", "EstimatedChargeRemaining": 140}]}
+        checks = run_checks(inventory)
+        item = next(check for check in checks if check["name"] == "Battery status")
+        self.assertEqual(item["status"], "INFO")
+
     def test_low_memory_is_warning(self):
         inventory = {**self.inventory, "computer": {"TotalPhysicalMemory": 2 * 1024 ** 3}}
         checks = run_checks(inventory)

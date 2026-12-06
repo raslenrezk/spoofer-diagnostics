@@ -16,6 +16,7 @@ def run_checks(inventory: dict[str, Any]) -> list[dict[str, str]]:
     computer = inventory.get("computer") or {}
     board = inventory.get("baseboard") or {}
     bios = inventory.get("bios") or {}
+    native = inventory.get("native_system") or {}
 
     if os_info.get("Caption") or os_info.get("system"):
         add("Operating system detected", "OK", str(os_info.get("Caption") or os_info.get("system")))
@@ -25,9 +26,9 @@ def run_checks(inventory: dict[str, Any]) -> list[dict[str, str]]:
     if cpu.get("Name") or cpu.get("name"):
         add("Processor detected", "OK", str(cpu.get("Name") or cpu.get("name")))
     else:
-        add("Processor details", "WARNING", "Processor model was not returned by the collector.")
+        add("Processor details", "INFO", "Processor model was not returned; this is missing inventory data, not a hardware fault.")
 
-    memory = computer.get("TotalPhysicalMemory")
+    memory = computer.get("TotalPhysicalMemory") or native.get("physical_memory_bytes")
     if isinstance(memory, (int, float)) and memory > 0:
         gib = memory / (1024 ** 3)
         status = "WARNING" if gib < 4 else "OK"
@@ -45,7 +46,12 @@ def run_checks(inventory: dict[str, Any]) -> list[dict[str, str]]:
     if gpu_items:
         for gpu in gpu_items:
             status = str(gpu.get("Status") or "").strip().lower()
-            result = "WARNING" if status and status not in {"ok", "unknown"} else "OK"
+            if status == "ok":
+                result = "OK"
+            elif status in {"", "unknown", "not reported"}:
+                result = "INFO"
+            else:
+                result = "WARNING"
             add("Graphics adapter status", result,
                 f"{gpu.get('Name', 'Unknown')}: {gpu.get('Status') or 'driver status not reported'}")
     else:
@@ -103,11 +109,11 @@ def run_checks(inventory: dict[str, Any]) -> list[dict[str, str]]:
     for battery in inventory.get("batteries") or []:
         charge = battery.get("EstimatedChargeRemaining")
         status_code = battery.get("BatteryStatus")
-        if isinstance(charge, (int, float)):
+        if isinstance(charge, (int, float)) and not isinstance(charge, bool) and 0 <= charge <= 100:
             status = "WARNING" if charge <= 10 else "OK"
             detail = f"{charge}% remaining"
         else:
-            status, detail = "INFO", "Charge percentage was not reported."
+            status, detail = "INFO", "Charge percentage was not reported or was outside the valid 0–100 range."
         if status_code is not None:
             detail += f"; Windows battery status code {status_code}"
         add("Battery status", status, f"{battery.get('Name', 'Battery')}: {detail}")
@@ -122,7 +128,6 @@ def run_checks(inventory: dict[str, Any]) -> list[dict[str, str]]:
         except (ValueError, TypeError, OverflowError):
             add("System uptime", "INFO", "Windows reported a boot time that could not be parsed.")
 
-    native = inventory.get("native_system") or {}
     if native:
         logical = native.get("logical_processor_count")
         add("Native Win32 probe", "OK", "Native system facts were collected and schema-validated.")
