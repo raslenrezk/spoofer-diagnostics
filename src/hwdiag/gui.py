@@ -169,13 +169,13 @@ class SpooferDiagnosticsApp:
         ttk.Label(self.settings_tab, text="About this application", style="Heading.TLabel").pack(anchor="w")
         body = ("Spoofer Diagnostics is a Windows-first hardware inventory and troubleshooting tool.\n\n"
                 f"Version: {__version__}\n"
-                "Collection: read-only Windows CIM queries with a portable fallback\n"
+                "Collection: Windows CIM plus an optional native C++20 Win32 probe; portable fallback when needed\n"
                 "Storage: scan history is kept locally in your Windows user profile\n\n"
                 "Privacy and safety\n"
                 "• No serial numbers, SMBIOS UUIDs, MAC addresses, IP addresses, or PnP instance IDs are collected.\n"
                 "• No firmware, registry, driver, disk, or network configuration is changed.\n"
                 "• No identifiers are generated, masked, rotated, or rewritten.\n"
-                "• No administrator privileges are required for the supported scan features.\n\n"
+                "• No administrator privileges are required for the supported scan features.\n\n        "Native engine\n"\n        "• The optional C++20 component reports processor architecture/count, memory totals and fixed-volume capacity.\n"\n        "• Native results are schema-validated and never replace the primary collector.\n\n\n"
                 "Use the Export buttons to save a report you choose to share.")
         ttk.Label(self.settings_tab, text=body, justify="left", wraplength=850).pack(anchor="w", pady=14)
 
@@ -233,7 +233,7 @@ class SpooferDiagnosticsApp:
         os_info, computer = inv.get("operating_system", {}), inv.get("computer", {})
         cpu, bios = inv.get("processor", {}), inv.get("bios", {})
         graphics = inv.get("graphics", [])
-        ram = computer.get("TotalPhysicalMemory")
+        ram = computer.get("TotalPhysicalMemory") or (inv.get("native_system") or {}).get("physical_memory_bytes")
         self.summary["os"].set(os_info.get("Caption") or os_info.get("system") or "Not reported")
         self.summary["computer"].set(" ".join(str(x) for x in
             [computer.get("Manufacturer"), computer.get("Model")] if x) or "Not reported")
@@ -245,10 +245,10 @@ class SpooferDiagnosticsApp:
         for tree in (self.hardware_tree, self.check_tree):
             for item in tree.get_children():
                 tree.delete(item)
-        groups = [("Operating system", inv.get("operating_system", {})),
+        native = inv.get("native_system") or {}\n        groups = [("Operating system", inv.get("operating_system", {})),
                   ("Computer", inv.get("computer", {})), ("Processor", inv.get("processor", {})),
                   ("Motherboard", inv.get("baseboard", {})), ("BIOS", inv.get("bios", {}))]
-        groups += [("Graphics", item) for item in inv.get("graphics", [])]
+        if native:\n            groups.append(("Native system", {key: value for key, value in native.items() if key != "volumes"}))\n            groups += [("Native storage volume", item) for item in native.get("volumes", [])]\n        groups += [("Graphics", item) for item in inv.get("graphics", [])]
         groups += [("Memory module", item) for item in inv.get("memory_modules", [])]
         groups += [("Disk", item) for item in inv.get("disks", [])]
         groups += [("Network adapter", item) for item in inv.get("network_adapters", [])]
