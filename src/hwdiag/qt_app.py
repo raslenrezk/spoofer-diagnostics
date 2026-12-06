@@ -139,6 +139,10 @@ class DiagnosticsController(QObject):
     def historyMessage(self) -> str:
         return self._history_message
 
+    @Property(str, notify=changed)
+    def summaryText(self) -> str:
+        return self.reportSummary()
+
     def _set_busy(self, value: bool) -> None:
         if self._busy != value:
             self._busy = value
