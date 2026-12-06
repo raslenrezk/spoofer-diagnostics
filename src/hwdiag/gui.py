@@ -175,7 +175,10 @@ class SpooferDiagnosticsApp:
                 "• No serial numbers, SMBIOS UUIDs, MAC addresses, IP addresses, or PnP instance IDs are collected.\n"
                 "• No firmware, registry, driver, disk, or network configuration is changed.\n"
                 "• No identifiers are generated, masked, rotated, or rewritten.\n"
-                "• No administrator privileges are required for the supported scan features.\n\n        "Native engine\n"\n        "• The optional C++20 component reports processor architecture/count, memory totals and fixed-volume capacity.\n"\n        "• Native results are schema-validated and never replace the primary collector.\n\n\n"
+                "• No administrator privileges are required for the supported scan features.\n\n"
+                "Native engine\n"
+                "• The optional C++20 component reports processor architecture/count, memory totals and fixed-volume capacity.\n"
+                "• Native results are schema-validated and never replace the primary collector.\n\n"
                 "Use the Export buttons to save a report you choose to share.")
         ttk.Label(self.settings_tab, text=body, justify="left", wraplength=850).pack(anchor="w", pady=14)
 
