@@ -23,7 +23,8 @@ if (-not $CMake) { throw "CMake 3.24+ is required to build the native C++20 engi
 if ($LASTEXITCODE -ne 0) { throw "Native CMake configure failed ($LASTEXITCODE)" }
 & $CMake.Source --build build-native --config Release --parallel
 if ($LASTEXITCODE -ne 0) { throw "Native C++ build failed ($LASTEXITCODE)" }
-& $CMake.Source --build build-native --config Release --target RUN_TESTS
+$CTest = Get-Command ctest -ErrorAction Stop
+& $CTest.Source --test-dir build-native -C Release --output-on-failure
 if ($LASTEXITCODE -ne 0) { throw "Native C++ smoke tests failed ($LASTEXITCODE)" }
 $NativeDll = Join-Path (Get-Location) "build-native\Release\hwdiag_native.dll"
 if (-not (Test-Path $NativeDll)) { throw "Native DLL was not produced: $NativeDll" }
