@@ -37,6 +37,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Native C++ build failed" }
           ctest --test-dir build-native -C Release --output-on-failure
           if ($LASTEXITCODE -ne 0) { throw "Native C++ smoke test failed" }
+      - name: Validate Python-to-native DLL bridge
+        run: python -c "from hwdiag.native_bridge import collect_native_system_facts; result = collect_native_system_facts(); assert result is not None and result['source'] == 'win32_native'; print(result)"
       - name: Verify Tkinter runtime
         run: python -c "import tkinter; print('Tk', tkinter.TkVersion)"
       - name: Build single-file desktop executable
