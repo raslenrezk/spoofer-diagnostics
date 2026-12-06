@@ -2,6 +2,10 @@
 
 ## 0.5.0 — Desktop workflow improvements
 
+- Added processor-package enumeration, Windows physical-disk health signals, TPM readiness/version and Secure Boot state where supported.
+- Added diagnostics summary counters and corresponding inventory, history and report fields.
+- Optional platform-security and storage-provider queries degrade to unavailable rather than aborting the full inventory.
+
 - Added instant local search across the hardware inventory and copy-selected rows for troubleshooting notes.
 - Added plain-text report export alongside JSON and HTML, plus a one-click history refresh.
 - Kept the existing lightweight Tkinter runtime and read-only collection boundary to avoid adding fragile runtime dependencies.
