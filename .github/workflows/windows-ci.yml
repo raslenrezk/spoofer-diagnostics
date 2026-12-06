@@ -10,7 +10,7 @@ on:
 jobs:
   test-and-build:
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -25,22 +25,27 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Verify Tkinter runtime
         run: python -c "import tkinter; print('Tk', tkinter.TkVersion)"
-      - name: Build GUI executable
-        run: python -m PyInstaller --noconfirm --clean --windowed --name SpooferDiagnostics --collect-all hwdiag src\hwdiag\__main__.py
+      - name: Build single-file desktop executable
+        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name SpooferDiagnostics --collect-all hwdiag src\hwdiag\__main__.py
       - name: Verify executable exists
-        run: if (!(Test-Path "dist\SpooferDiagnostics\SpooferDiagnostics.exe")) { throw "Expected GUI executable was not produced" }
         shell: pwsh
+        run: |
+          if (!(Test-Path "dist\SpooferDiagnostics.exe")) { throw "Expected single-file GUI executable was not produced" }
+          $size = (Get-Item "dist\SpooferDiagnostics.exe").Length
+          if ($size -lt 1000000) { throw "Executable is unexpectedly small ($size bytes)" }
+          Write-Host "Executable size: $size bytes"
       - name: Smoke-test packaged GUI startup
         shell: pwsh
         run: |
-          $app = Start-Process -FilePath "dist\\SpooferDiagnostics\\SpooferDiagnostics.exe" -PassThru
-          Start-Sleep -Seconds 5
+          $app = Start-Process -FilePath "dist\SpooferDiagnostics.exe" -PassThru
+          Start-Sleep -Seconds 8
           $app.Refresh()
           if ($app.HasExited) { throw "Packaged desktop application exited during startup (exit code $($app.ExitCode))" }
           Stop-Process -Id $app.Id -Force
-      - name: Upload Windows build
+      - name: Upload standalone Windows executable
         uses: actions/upload-artifact@v4
         with:
-          name: SpooferDiagnostics-Windows
-          path: dist/SpooferDiagnostics/
+          name: SpooferDiagnostics-Windows-x64
+          path: dist/SpooferDiagnostics.exe
           if-no-files-found: error
+          retention-days: 30
