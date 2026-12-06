@@ -38,82 +38,167 @@ class SpooferDiagnosticsApp:
             style.theme_use("clam")
         except tk.TclError:
             pass
-        style.configure("TFrame", background="#101722")
-        style.configure("Panel.TFrame", background="#182333")
-        style.configure("TLabel", background="#101722", foreground="#e8eef7", font=("Segoe UI", 10))
-        style.configure("Muted.TLabel", foreground="#9aabc0", font=("Segoe UI", 9))
-        style.configure("Title.TLabel", font=("Segoe UI Semibold", 21), foreground="#ffffff")
-        style.configure("Heading.TLabel", font=("Segoe UI Semibold", 12), foreground="#ffffff")
-        style.configure("TButton", font=("Segoe UI Semibold", 10), padding=(12, 8))
-        style.configure("Accent.TButton", background="#3478f6", foreground="#ffffff")
-        style.map("Accent.TButton", background=[("active", "#2865d5")])
-        style.configure("TNotebook", background="#101722", borderwidth=0)
-        style.configure("TNotebook.Tab", padding=(16, 10), background="#182333", foreground="#dce6f4")
-        style.map("TNotebook.Tab", background=[("selected", "#26364b")])
-        style.configure("Treeview", background="#182333", fieldbackground="#182333",
-                        foreground="#e8eef7", rowheight=28, borderwidth=0)
-        style.configure("Treeview.Heading", background="#26364b", foreground="#ffffff",
-                        font=("Segoe UI Semibold", 9))
+        style.configure(".", font=("Segoe UI", 10))
+        style.configure("TFrame", background="#0b1220")
+        style.configure("Panel.TFrame", background="#131f31")
+        style.configure("Raised.TFrame", background="#19283d")
+        style.configure("TLabel", background="#0b1220", foreground="#e7eef8")
+        style.configure("Muted.TLabel", foreground="#91a2ba", background="#0b1220", font=("Segoe UI", 9))
+        style.configure("PanelMuted.TLabel", foreground="#91a2ba", background="#131f31", font=("Segoe UI", 9))
+        style.configure("Title.TLabel", font=("Segoe UI Semibold", 23), foreground="#f7faff")
+        style.configure("PageTitle.TLabel", font=("Segoe UI Semibold", 17), foreground="#f7faff")
+        style.configure("Heading.TLabel", font=("Segoe UI Semibold", 11), foreground="#f7faff")
+        style.configure("Metric.TLabel", font=("Segoe UI Semibold", 16), foreground="#ffffff", background="#131f31")
+        style.configure("TButton", font=("Segoe UI Semibold", 9), padding=(12, 8))
+        style.configure("Accent.TButton", background="#3978f6", foreground="#ffffff", borderwidth=0)
+        style.map("Accent.TButton", background=[("active", "#2e68dc"), ("disabled", "#26364d")])
+        style.configure("TNotebook", background="#0b1220", borderwidth=0)
+        style.configure("Treeview", background="#111d2d", fieldbackground="#111d2d",
+                        foreground="#e7eef8", rowheight=34, borderwidth=0, font=("Segoe UI", 9))
+        style.configure("Treeview.Heading", background="#1c2b40", foreground="#dce8f8",
+                        font=("Segoe UI Semibold", 9), padding=(10, 9), relief="flat")
+        style.map("Treeview", background=[("selected", "#244a80")],
+                  foreground=[("selected", "#ffffff")])
+        style.configure("Vertical.TScrollbar", background="#1c2b40", troughcolor="#0b1220",
+                        bordercolor="#0b1220", arrowsize=12)
+
 
     def _build_layout(self) -> None:
-        header = ttk.Frame(self.root, padding=(24, 20, 24, 12))
-        header.pack(fill="x")
-        title_area = ttk.Frame(header)
-        title_area.pack(side="left", fill="x", expand=True)
-        ttk.Label(title_area, text="SPOOFER DIAGNOSTICS", style="Title.TLabel").pack(anchor="w")
-        ttk.Label(title_area, text="Hardware intelligence • System health • Read-only inspection",
-                  style="Muted.TLabel").pack(anchor="w", pady=(3, 0))
-        self.scan_button = ttk.Button(header, text="↻  Run full scan", style="Accent.TButton", command=self.scan)
-        self.scan_button.pack(side="right", padx=(12, 0))
+        shell = ttk.Frame(self.root)
+        shell.pack(fill="both", expand=True)
 
+        sidebar = tk.Frame(shell, bg="#0e1929", width=224)
+        sidebar.pack(side="left", fill="y")
+        sidebar.pack_propagate(False)
+        brand = tk.Frame(sidebar, bg="#0e1929")
+        brand.pack(fill="x", padx=20, pady=(24, 30))
+        mark = tk.Label(brand, text="SD", bg="#3978f6", fg="#ffffff",
+                        font=("Segoe UI Semibold", 15), width=3, height=1, pady=8)
+        mark.pack(side="left")
+        brand_text = tk.Frame(brand, bg="#0e1929")
+        brand_text.pack(side="left", padx=10)
+        tk.Label(brand_text, text="SPOOFER", bg="#0e1929", fg="#f7faff",
+                 font=("Segoe UI Semibold", 11)).pack(anchor="w")
+        tk.Label(brand_text, text="DIAGNOSTICS", bg="#0e1929", fg="#8fa2bd",
+                 font=("Segoe UI", 8)).pack(anchor="w", pady=(2, 0))
+
+        tk.Label(sidebar, text="WORKSPACE", bg="#0e1929", fg="#667b98",
+                 font=("Segoe UI Semibold", 8)).pack(anchor="w", padx=22, pady=(0, 10))
+        self.nav_buttons = {}
+        for key, label, glyph in [
+            ("overview", "Overview", "◫"),
+            ("hardware", "Hardware", "▦"),
+            ("diagnostics", "Diagnostics", "◉"),
+            ("reports", "Reports & history", "▤"),
+            ("settings", "About & safety", "⚙"),
+        ]:
+            button = tk.Button(sidebar, text=f"  {glyph}    {label}", anchor="w",
+                command=lambda page=key: self._show_page(page),
+                bg="#0e1929", fg="#aebdd0", activebackground="#1b2c44",
+                activeforeground="#ffffff", relief="flat", bd=0,
+                font=("Segoe UI Semibold", 9), padx=16, pady=12, cursor="hand2")
+            button.pack(fill="x", padx=10, pady=2)
+            self.nav_buttons[key] = button
+
+        tk.Frame(sidebar, bg="#26374d", height=1).pack(fill="x", padx=18, pady=(24, 14))
+        tk.Label(sidebar, text="READ-ONLY MODE", bg="#0e1929", fg="#71d6b0",
+                 font=("Segoe UI Semibold", 8)).pack(anchor="w", padx=22)
+        tk.Label(sidebar, text="Local inspection only.\nNo system changes are made.",
+                 bg="#0e1929", fg="#7f91aa", justify="left",
+                 font=("Segoe UI", 8)).pack(anchor="w", padx=22, pady=(7, 0))
+        tk.Label(sidebar, text=f"VERSION  {__version__}", bg="#0e1929", fg="#60738e",
+                 font=("Segoe UI", 8)).pack(side="bottom", anchor="w", padx=22, pady=18)
+
+        main = ttk.Frame(shell)
+        main.pack(side="left", fill="both", expand=True)
+        header = tk.Frame(main, bg="#0b1220")
+        header.pack(fill="x", padx=30, pady=(24, 16))
+        title_box = tk.Frame(header, bg="#0b1220")
+        title_box.pack(side="left", fill="x", expand=True)
+        self.page_title = tk.Label(title_box, text="System overview", bg="#0b1220",
+            fg="#f7faff", font=("Segoe UI Semibold", 21))
+        self.page_title.pack(anchor="w")
+        tk.Label(title_box, text="Hardware intelligence  /  System health  /  Evidence-based checks",
+                 bg="#0b1220", fg="#8497b1", font=("Segoe UI", 9)).pack(anchor="w", pady=(4, 0))
+        self.scan_button = ttk.Button(header, text="↻  Run full scan",
+                                      style="Accent.TButton", command=self.scan)
+        self.scan_button.pack(side="right", padx=(14, 0))
+
+        status = tk.Frame(main, bg="#111d2d", height=38)
+        status.pack(fill="x", padx=30, pady=(0, 16))
+        status.pack_propagate(False)
         self.status_var = tk.StringVar(value="Ready")
-        status_row = ttk.Frame(self.root, padding=(24, 2, 24, 6))
-        status_row.pack(fill="x")
-        ttk.Label(status_row, textvariable=self.status_var, style="Muted.TLabel").pack(side="left")
-        self.progress = ttk.Progressbar(status_row, mode="indeterminate", length=150)
-        self.progress.pack(side="right")
+        tk.Label(status, text="●", bg="#111d2d", fg="#71d6b0",
+                 font=("Segoe UI", 9)).pack(side="left", padx=(12, 7))
+        tk.Label(status, textvariable=self.status_var, bg="#111d2d", fg="#b7c6d9",
+                 font=("Segoe UI", 9)).pack(side="left")
+        self.progress = ttk.Progressbar(status, mode="indeterminate", length=150)
+        self.progress.pack(side="right", padx=12, pady=10)
 
-        self.tabs = ttk.Notebook(self.root)
-        self.tabs.pack(fill="both", expand=True, padx=20, pady=(8, 16))
-        self.overview_tab = ttk.Frame(self.tabs, padding=18)
-        self.hardware_tab = ttk.Frame(self.tabs, padding=18)
-        self.diagnostics_tab = ttk.Frame(self.tabs, padding=18)
-        self.reports_tab = ttk.Frame(self.tabs, padding=18)
-        self.settings_tab = ttk.Frame(self.tabs, padding=18)
-        for tab, label in [(self.overview_tab, "Overview"), (self.hardware_tab, "Hardware"),
-                           (self.diagnostics_tab, "Diagnostics"), (self.reports_tab, "Reports"),
-                           (self.settings_tab, "About & safety")]:
-            self.tabs.add(tab, text=label)
+        self.page_host = ttk.Frame(main)
+        self.page_host.pack(fill="both", expand=True, padx=30, pady=(0, 26))
+        self.pages = {}
+        self.overview_tab = ttk.Frame(self.page_host)
+        self.hardware_tab = ttk.Frame(self.page_host)
+        self.diagnostics_tab = ttk.Frame(self.page_host)
+        self.reports_tab = ttk.Frame(self.page_host)
+        self.settings_tab = ttk.Frame(self.page_host)
+        self.pages = {"overview": self.overview_tab, "hardware": self.hardware_tab,
+                      "diagnostics": self.diagnostics_tab, "reports": self.reports_tab,
+                      "settings": self.settings_tab}
+        for page in self.pages.values():
+            page.grid(row=0, column=0, sticky="nsew")
+        self.page_host.rowconfigure(0, weight=1)
+        self.page_host.columnconfigure(0, weight=1)
         self._build_overview()
         self._build_hardware()
         self._build_diagnostics()
         self._build_reports()
         self._build_settings()
+        self._show_page("overview")
+
+    def _show_page(self, page: str) -> None:
+        titles = {"overview": "System overview", "hardware": "Hardware inventory",
+                  "diagnostics": "System diagnostics", "reports": "Reports & history",
+                  "settings": "About & safety"}
+        self.pages[page].tkraise()
+        self.page_title.configure(text=titles[page])
+        for key, button in self.nav_buttons.items():
+            active = key == page
+            button.configure(bg="#1b2d47" if active else "#0e1929",
+                             fg="#ffffff" if active else "#aebdd0")
+
 
     def _build_overview(self) -> None:
-        ttk.Label(self.overview_tab, text="System overview", style="Heading.TLabel").pack(anchor="w")
+        ttk.Label(self.overview_tab, text="Your PC at a glance",
+                  style="PageTitle.TLabel").pack(anchor="w")
+        ttk.Label(self.overview_tab, text="A clear snapshot of detected components and platform details.",
+                  style="Muted.TLabel").pack(anchor="w", pady=(4, 12))
         self.summary = {}
         grid = ttk.Frame(self.overview_tab)
-        grid.pack(fill="x", pady=16)
-        fields = [("Operating system", "os"), ("Computer", "computer"), ("Processor", "cpu"),
-                  ("Memory", "memory"), ("Graphics", "gpu"), ("BIOS", "bios")]
+        grid.pack(fill="x", pady=(2, 14))
+        fields = [("Operating system", "os"), ("Computer", "computer"),
+                  ("Processor", "cpu"), ("Memory", "memory"),
+                  ("Graphics", "gpu"), ("BIOS", "bios")]
         for index, (label, key) in enumerate(fields):
-            card = ttk.Frame(grid, style="Panel.TFrame", padding=14)
-            card.grid(row=index // 2, column=index % 2, sticky="nsew", padx=6, pady=6)
-            ttk.Label(card, text=label.upper(), style="Muted.TLabel").pack(anchor="w")
+            card = ttk.Frame(grid, style="Panel.TFrame", padding=(16, 14))
+            card.grid(row=index // 3, column=index % 3, sticky="nsew", padx=5, pady=5)
+            ttk.Label(card, text=label.upper(), style="PanelMuted.TLabel").pack(anchor="w")
             value = tk.StringVar(value="Waiting for first scan…")
-            ttk.Label(card, textvariable=value, background="#182333", foreground="#ffffff",
-                      font=("Segoe UI Semibold", 11), wraplength=390).pack(anchor="w", pady=(8, 0))
+            ttk.Label(card, textvariable=value, style="Metric.TLabel",
+                      wraplength=245).pack(anchor="w", pady=(10, 2))
             self.summary[key] = value
-        grid.columnconfigure(0, weight=1)
-        grid.columnconfigure(1, weight=1)
-        note = ttk.Frame(self.overview_tab, style="Panel.TFrame", padding=14)
-        note.pack(fill="x", padx=6, pady=8)
-        ttk.Label(note, text="PRIVACY BY DESIGN", background="#182333",
-                  foreground="#78a9ff", font=("Segoe UI Semibold", 9)).pack(anchor="w")
-        ttk.Label(note, text="This build performs read-only inspection. It does not modify firmware, "
-                  "registry, drivers, network settings, or hardware identifiers.",
-                  background="#182333", foreground="#c4d0df", wraplength=850).pack(anchor="w", pady=(6, 0))
+        for column in range(3):
+            grid.columnconfigure(column, weight=1, uniform="summary")
+        note = tk.Frame(self.overview_tab, bg="#13253a", padx=16, pady=14)
+        note.pack(fill="x", padx=5, pady=(3, 8))
+        tk.Label(note, text="●  PRIVACY-FIRST INSPECTION", bg="#13253a",
+                 fg="#75d9b4", font=("Segoe UI Semibold", 9)).pack(anchor="w")
+        tk.Label(note, text="This app reads hardware and system information only. It does not alter firmware, "
+                 "registry settings, drivers, network configuration, or hardware identifiers.",
+                 bg="#13253a", fg="#c3d0e0", font=("Segoe UI", 9),
+                 wraplength=900, justify="left").pack(anchor="w", pady=(7, 0))
+
 
     def _tree(self, parent: ttk.Frame, columns: tuple[str, ...], headings: tuple[str, ...]) -> ttk.Treeview:
         holder = ttk.Frame(parent)
@@ -151,6 +236,10 @@ class SpooferDiagnosticsApp:
         self.check_tree.column("status", width=100)
         self.check_tree.column("name", width=230)
         self.check_tree.column("detail", width=540)
+        self.check_tree.tag_configure("OK", foreground="#80d8b5")
+        self.check_tree.tag_configure("WARNING", foreground="#f2c879")
+        self.check_tree.tag_configure("ERROR", foreground="#ff8f8f")
+        self.check_tree.tag_configure("INFO", foreground="#9eb4d1")
 
     def _build_reports(self) -> None:
         ttk.Label(self.reports_tab, text="Reports & scan history", style="Heading.TLabel").pack(anchor="w")
@@ -265,9 +354,25 @@ class SpooferDiagnosticsApp:
         groups += [("Device issue", item) for item in inv.get("device_issues", [])]
         for category, values in groups:
             for key, value in values.items():
-                self.hardware_tree.insert("", "end", values=(category, key, str(value)))
+                self.hardware_tree.insert("", "end", values=(category, key, self._format_value(key, value)))
         for check in report["checks"]:
-            self.check_tree.insert("", "end", values=(check["status"], check["name"], check["detail"]))
+            self.check_tree.insert("", "end", values=(check["status"], check["name"], check["detail"]),
+                                   tags=(str(check["status"]).upper(),))
+
+    @staticmethod
+    def _format_value(key: str, value: Any) -> str:
+        """Format common byte-count fields for people, not raw CIM property names."""
+        byte_keys = {"Capacity", "Size", "FreeSpace", "TotalPhysicalMemory",
+                     "physical_memory_bytes", "available_memory_bytes",
+                     "total_bytes", "free_bytes"}
+        if key in byte_keys and isinstance(value, (int, float)) and value >= 0:
+            gib = value / (1024 ** 3)
+            return f"{gib:,.2f} GiB ({value:,} bytes)"
+        if isinstance(value, bool):
+            return "Yes" if value else "No"
+        if value is None or value == "":
+            return "Not reported"
+        return str(value)
 
     def _show_history(self) -> None:
         for item in self.history_tree.get_children():
