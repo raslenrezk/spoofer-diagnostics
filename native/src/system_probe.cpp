@@ -19,7 +19,8 @@ std::string to_utf8(const std::wstring& value) {
 }
 std::string json_escape(const std::string& value) {
     std::ostringstream out;
-    for (const char raw : value) {\n        const auto ch = static_cast<unsigned char>(raw);
+    for (const char raw : value) {
+        const auto ch = static_cast<unsigned char>(raw);
         switch (ch) {
         case '"': out << "\\\""; break;
         case '\\': out << "\\\\"; break;
