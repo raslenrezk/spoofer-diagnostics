@@ -46,6 +46,22 @@ class ReportingTests(unittest.TestCase):
         self.assertTrue(any(item["name"] == "Processor detected" and item["status"] == "OK" for item in checks))
         self.assertTrue(any(item["name"] == "Installed memory" and item["status"] == "OK" for item in checks))
 
+    def test_native_evidence_appears_in_exports(self):
+        inventory = {**self.inventory, "native_system": {
+            "source": "win32_native",
+            "logical_processor_count": 12,
+            "physical_memory_bytes": 32 * 1024 ** 3,
+            "volumes": [{"root": "C:\\", "total_bytes": 1000, "free_bytes": 250,
+                         "available_bytes": 250}],
+        }}
+        report = build_report(inventory)
+        text_output = render_text(report)
+        html_output = render_html(report)
+        self.assertIn("logical_processor_count: 12", text_output)
+        self.assertIn("win32_native", html_output)
+        self.assertIn("Native storage volumes", text_output)
+        self.assertIn("C:\\", html_output)
+
     def test_low_memory_is_warning(self):
         inventory = {**self.inventory, "computer": {"TotalPhysicalMemory": 2 * 1024 ** 3}}
         checks = run_checks(inventory)
