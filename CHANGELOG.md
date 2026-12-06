@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 — Desktop workflow improvements
+
+- Added instant local search across the hardware inventory and copy-selected rows for troubleshooting notes.
+- Added plain-text report export alongside JSON and HTML, plus a one-click history refresh.
+- Kept the existing lightweight Tkinter runtime and read-only collection boundary to avoid adding fragile runtime dependencies.
+
+
 ## 0.4.0 — Expanded inventory and desktop redesign
 
 - Reworked the desktop UI with a modern dark layout, navigation, overview cards, and clearer diagnostic status presentation.
