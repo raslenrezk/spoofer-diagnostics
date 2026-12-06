@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   test-and-build:
@@ -28,6 +28,10 @@ jobs:
           python -m pip install -e ".[build]"
       - name: Run Python unit tests
         run: python -m unittest discover -s tests -v
+      - name: Smoke-test live Windows inventory collection
+        shell: pwsh
+        run: |
+          python -c "from hwdiag.collectors import collect_windows_inventory; from hwdiag.diagnostics import run_checks; from hwdiag.reporting import build_report, render_json, render_html, render_text; inventory = collect_windows_inventory(); assert inventory['source'] == 'windows_cim'; assert isinstance(inventory.get('collection_errors'), dict); checks = run_checks(inventory); report = build_report(inventory); report['checks'] = checks; assert render_json(report) and render_html(report) and render_text(report); print('Windows inventory sections:', len(inventory)); print('Partial collection sections:', sorted(inventory['collection_errors'])); print('Diagnostic checks:', len(checks))"
       - name: Build and test C++20 native engine
         shell: pwsh
         run: |
@@ -58,16 +62,6 @@ jobs:
           $app.Refresh()
           if ($app.HasExited) { throw "Packaged desktop application exited during startup (exit code $($app.ExitCode))" }
           Stop-Process -Id $app.Id -Force
-      - name: Publish executable at repository root
-        if: github.event_name == 'push' && github.ref == 'refs/heads/desktop-reliability'
-        shell: pwsh
-        run: |
-          Copy-Item "dist/SpooferDiagnostics.exe" "SpooferDiagnostics.exe" -Force
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- "SpooferDiagnostics.exe"
-          git commit -m "Publish Windows desktop executable" || Write-Host "Executable is already up to date"
-          git push origin HEAD:desktop-reliability
       - name: Upload standalone Windows executable
         uses: actions/upload-artifact@v4
         with:
