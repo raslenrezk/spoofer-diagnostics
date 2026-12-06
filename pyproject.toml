@@ -8,7 +8,7 @@ version = "0.6.1"
 description = "Windows desktop hardware and system diagnostics"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = ["PySide6>=6.8,<7"]
 
 [project.optional-dependencies]
 build = ["pyinstaller>=6.0"]
