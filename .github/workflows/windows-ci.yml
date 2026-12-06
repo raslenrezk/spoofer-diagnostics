@@ -76,11 +76,11 @@ jobs:
           if (!(Test-Path $compilerPath)) { throw "Inno Setup compiler was not found: $compilerPath" }
           & $compilerPath "installer/SpooferDiagnostics.iss"
           if ($LASTEXITCODE -ne 0) { throw "Windows installer build failed" }
-          if (!(Test-Path "dist/SpooferDiagnostics-Setup-0.6.0.exe")) { throw "Installer output was not produced" }
+          if (!(Test-Path "dist/SpooferDiagnostics-Setup-0.6.1.exe")) { throw "Installer output was not produced" }
       - name: Smoke-test per-user installer and uninstaller
         shell: pwsh
         run: |
-          $setup = (Resolve-Path "dist/SpooferDiagnostics-Setup-0.6.0.exe").Path
+          $setup = (Resolve-Path "dist/SpooferDiagnostics-Setup-0.6.1.exe").Path
           $install = Start-Process -FilePath $setup -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART") -Wait -PassThru
           if ($install.ExitCode -ne 0) { throw "Silent per-user installation failed (exit code $($install.ExitCode))" }
           $installedExe = Join-Path $env:LOCALAPPDATA "Programs\SpooferDiagnostics\SpooferDiagnostics.exe"
@@ -96,6 +96,6 @@ jobs:
           name: SpooferDiagnostics-Windows-x64
           path: |
             dist/SpooferDiagnostics.exe
-            dist/SpooferDiagnostics-Setup-0.6.0.exe
+            dist/SpooferDiagnostics-Setup-0.6.1.exe
           if-no-files-found: error
           retention-days: 30
