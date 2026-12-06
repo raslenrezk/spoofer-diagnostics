@@ -4,12 +4,12 @@ A Windows-first native desktop application for hardware inventory, system checks
 
 ## Current status
 
-**v0.5.0 — desktop workflow improvements.** The GUI, hardware inventory views, diagnostic checks, local history, and report exporters are implemented. Windows CI builds and smoke-tests a standalone, single-file Windows executable. Physical Windows 10/11 hardware validation is still required before calling the app production-ready.
+**v0.6.0 — collection resilience.** The GUI, hardware inventory views, diagnostic checks, local history, and report exporters are implemented. Windows CI builds and smoke-tests a standalone, single-file Windows executable. Physical Windows 10/11 hardware validation is still required before calling the app production-ready.
 
 ## Features
 
 - Native Windows desktop GUI with a redesigned dark interface, left navigation, overview cards, Hardware, Diagnostics, Reports, and About screens (not a browser app).
-- Background scan with progress feedback so the interface remains responsive; failed scans preserve the last successful report.
+- Background scan with progress feedback so the interface remains responsive; failed scans preserve the last successful report.\n- Independent Windows inventory sections: one inaccessible CIM/provider query is recorded without discarding unrelated hardware results. Partial collection is disclosed in diagnostics and exports.
 - Expanded Windows CIM inventory: OS and platform details; CPU cache, clock, topology and virtualization capabilities; motherboard and BIOS; GPU driver and display modes; per-module RAM configuration; disk models, geometry and partitions; logical volumes; physical network adapters; audio devices; USB controllers; displays; expansion slots; batteries; and Device Manager-reported problem devices.
 - Optional C++20/Win32 engine integrated through a narrow C ABI and Python `ctypes` bridge; reports processor architecture/count, page size, physical/available memory, and fixed-volume capacity.
 - Native DLL discovery works in source and PyInstaller one-file builds; validated native facts supplement rather than replace CIM inventory.
@@ -71,7 +71,7 @@ GitHub Actions runs the Python unit suite, configures/builds/tests the C++20 eng
 
 ## Known limitations / next development steps
 
-- Hardware checks are informational heuristics, not a replacement for OEM diagnostics or Windows Device Manager.
+- Hardware checks are informational heuristics, not a replacement for OEM diagnostics or Windows Device Manager.\n- Individual Windows providers can be unavailable or access-restricted; v0.6.0 preserves successful sections and reports unavailable sections explicitly.
 - The portable non-Windows fallback intentionally provides less detail.
 - GPU memory values reported by CIM can be driver-dependent.
 - This is a functional native-integrated desktop build, not yet a polished signed installer.
