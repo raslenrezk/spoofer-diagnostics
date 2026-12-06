@@ -27,7 +27,11 @@ def _parser() -> argparse.ArgumentParser:
 def main() -> int:
     args = _parser().parse_args()
     if args.command == "scan":
-        report = run_scan()
+        try:
+            report = run_scan()
+        except Exception as exc:
+            print(f"Scan failed: {exc}", file=sys.stderr)
+            return 1
         renderers = {"text": render_text, "json": render_json, "html": render_html}
         rendered = renderers[args.format](report)
         if args.output:
