@@ -12,7 +12,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QObject, Property, QRunnable, QThreadPool, Signal, Slot
+from PySide6.QtCore import QObject, Property, QRunnable, QThreadPool, QTimer, Signal, Slot
 from PySide6.QtWidgets import QApplication
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuickControls2 import QQuickStyle
@@ -100,6 +100,7 @@ class DiagnosticsController(QObject):
         self._history_message = "No previous scans yet"
         self._history = load_history()
         self._pool = QThreadPool.globalInstance()
+        self._active_worker: ScanWorker | None = None
         self._refresh_history_rows()
 
     @Property(bool, notify=busyChanged)
@@ -154,12 +155,14 @@ class DiagnosticsController(QObject):
         self._set_busy(True)
         self._set_status("Scanning hardware and system health…")
         worker = ScanWorker()
+        self._active_worker = worker
         worker.signals.finished.connect(self._scan_finished)
         worker.signals.failed.connect(self._scan_failed)
         self._pool.start(worker)
 
     @Slot(object)
     def _scan_finished(self, report: dict[str, Any]) -> None:
+        self._active_worker = None
         self._report = report
         try:
             save_scan(report)
@@ -182,6 +185,7 @@ class DiagnosticsController(QObject):
 
     @Slot(str)
     def _scan_failed(self, message: str) -> None:
+        self._active_worker = None
         self._set_busy(False)
         self._set_status(f"Scan failed: {message}")
         LOGGER.error("Scan failed: %s", message)
@@ -350,4 +354,5 @@ def run_app() -> None:
     engine.load(str(qml_file))
     if not engine.rootObjects():
         raise RuntimeError(f"Unable to load Qt Quick interface: {qml_file}")
+    QTimer.singleShot(350, controller.startScan)
     app.exec()
