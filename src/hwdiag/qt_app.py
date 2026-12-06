@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from PySide6.QtCore import QObject, Property, QRunnable, QThreadPool, Signal, Slot
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtWidgets import QApplication
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuickControls2 import QQuickStyle
 from PySide6.QtWidgets import QFileDialog
@@ -339,7 +339,7 @@ class DiagnosticsController(QObject):
 
 def run_app() -> None:
     configure_logging()
-    app = QGuiApplication(sys.argv)
+    app = QApplication(sys.argv)
     app.setApplicationName("Spoofer Diagnostics")
     app.setOrganizationName("Spoofer Diagnostics")
     QQuickStyle.setStyle("Basic")
