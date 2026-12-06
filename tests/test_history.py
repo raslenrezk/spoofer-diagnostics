@@ -26,6 +26,29 @@ class HistoryTests(unittest.TestCase):
                 self.assertEqual(backups[0].read_text(encoding="utf-8"), "{broken")
                 self.assertEqual(len(history.load_history()), 1)
 
+    def test_scan_saves_privacy_safe_hardware_snapshot(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            target = root / "history.json"
+            report = {"inventory": {
+                "processor": {"Name": "CPU"},
+                "native_system": {"logical_processor_count": 8},
+                "secret_unexpected_field": "not whitelisted",
+            }, "checks": []}
+            with patch.object(history, "APP_DIR", root), patch.object(history, "HISTORY_FILE", target):
+                history.save_scan(report)
+                saved = history.load_history()[0]
+            self.assertEqual(saved["hardware_snapshot"]["processor"]["Name"], "CPU")
+            self.assertNotIn("secret_unexpected_field", saved["hardware_snapshot"])
+
+    def test_snapshot_comparison_reports_changed_categories(self):
+        older = {"processor": {"Name": "CPU A"}, "graphics": [{"Name": "GPU A"}]}
+        newer = {"processor": {"Name": "CPU B"}, "graphics": [{"Name": "GPU A"}]}
+        changes = history.compare_hardware_snapshots(older, newer)
+        self.assertEqual([item["category"] for item in changes], ["processor"])
+        self.assertEqual(changes[0]["before"], {"Name": "CPU A"})
+        self.assertEqual(changes[0]["after"], {"Name": "CPU B"})
+
     def test_history_retention_is_bounded(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
