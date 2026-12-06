@@ -112,6 +112,28 @@ class ReportingTests(unittest.TestCase):
         self.assertEqual(by_name["Trusted Platform Module"]["status"], "INFO")
         self.assertEqual(by_name["UEFI Secure Boot"]["status"], "INFO")
 
+    def test_partial_collection_is_informational_and_explained(self):
+        inventory = {**self.inventory, "collection_errors": {
+            "audio_devices": "Access denied",
+            "physical_disks": "Provider unavailable",
+        }}
+        checks = run_checks(inventory)
+        partial = next(item for item in checks if item["name"] == "Partial inventory collection")
+        method = next(item for item in checks if item["name"] == "Collection method")
+        self.assertEqual(partial["status"], "INFO")
+        self.assertIn("audio devices", partial["detail"])
+        self.assertEqual(method["status"], "INFO")
+
+    def test_partial_collection_details_are_exported_and_html_escaped(self):
+        inventory = {**self.inventory, "collection_errors": {
+            "audio_devices": "<provider unavailable>"
+        }}
+        report = build_report(inventory)
+        self.assertIn("audio_devices: <provider unavailable>", render_text(report))
+        html_output = render_html(report)
+        self.assertIn("&lt;provider unavailable&gt;", html_output)
+        self.assertNotIn("<provider unavailable>", html_output)
+
     def test_low_memory_is_warning(self):
         inventory = {**self.inventory, "computer": {"TotalPhysicalMemory": 2 * 1024 ** 3}}
         checks = run_checks(inventory)
