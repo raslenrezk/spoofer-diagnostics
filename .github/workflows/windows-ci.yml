@@ -40,7 +40,7 @@ jobs:
       - name: Verify Tkinter runtime
         run: python -c "import tkinter; print('Tk', tkinter.TkVersion)"
       - name: Build single-file desktop executable
-        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name SpooferDiagnostics --collect-all hwdiag src/hwdiag/__main__.py
+        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name SpooferDiagnostics --collect-all hwdiag --add-binary "build-native/Release/hwdiag_native.dll;." src/hwdiag/__main__.py
       - name: Verify executable exists
         shell: pwsh
         run: |
