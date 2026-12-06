@@ -49,6 +49,21 @@ class HistoryTests(unittest.TestCase):
         self.assertEqual(changes[0]["before"], {"Name": "CPU A"})
         self.assertEqual(changes[0]["after"], {"Name": "CPU B"})
 
+    def test_snapshot_comparison_ignores_uncollected_sections(self):
+        older = {"_primary_source": "windows_cim", "processor": {"Name": "CPU"}}
+        newer = {"_primary_source": "windows_cim"}
+        self.assertEqual(history.compare_hardware_snapshots(older, newer), [])
+
+    def test_snapshot_comparison_does_not_mix_collector_sources(self):
+        older = {"_primary_source": "windows_cim", "processor": {"Name": "CPU A"}}
+        newer = {"_primary_source": "python_platform", "processor": {"Name": "CPU B"}}
+        changes = history.compare_hardware_snapshots(older, newer)
+        self.assertEqual(changes, [{
+            "category": "collection_source",
+            "before": "windows_cim",
+            "after": "python_platform",
+        }])
+
     def test_history_retention_is_bounded(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
