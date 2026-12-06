@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0 — Expanded inventory and desktop redesign
+
+- Reworked the desktop UI with a modern dark layout, navigation, overview cards, and clearer diagnostic status presentation.
+- Expanded Windows CIM inventory with CPU cache and virtualization capabilities, memory-module layout, GPU driver/display modes, disk geometry and partitions, richer OS/BIOS facts, physical network adapters, audio devices, USB controllers, displays, system expansion slots, and battery information.
+- Added expanded categories to the hardware view and HTML/text exports; portable inventory schema remains consistent.
+- Continued to omit serial numbers, UUIDs, MAC/IP addresses, PnP instance IDs, and other persistent identifiers.
+- Added regression tests for expanded collector schema and identifier exclusions.
+
+
 ## 0.3.1 — Evidence correctness patch
 
 - Missing CPU and unknown GPU data are reported as INFO instead of incorrectly appearing healthy or faulty.
