@@ -43,6 +43,15 @@ if (-not (Test-Path $Executable)) { throw "Expected executable was not produced:
 $Size = (Get-Item $Executable).Length
 if ($Size -lt 1000000) { throw "Executable is unexpectedly small ($Size bytes)" }
 
+$InnoCompiler = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
+if (Test-Path $InnoCompiler) {
+    & $InnoCompiler "installer\SpooferDiagnostics.iss"
+    if ($LASTEXITCODE -ne 0) { throw "Windows installer build failed ($LASTEXITCODE)" }
+    Write-Host "Per-user installer: dist\SpooferDiagnostics-Setup-0.6.0.exe"
+} else {
+    Write-Warning "Inno Setup 6 was not found. The portable executable is ready; install Inno Setup 6 and compile installer\SpooferDiagnostics.iss to also create the installer."
+}
+
 Write-Host "Build and tests passed."
 Write-Host "Standalone desktop app: $Executable"
-Write-Host "Copy SpooferDiagnostics.exe to the Windows PC and double-click it."
+Write-Host "Copy SpooferDiagnostics.exe to the Windows PC and double-click it, or run the per-user setup installer."
