@@ -1,10 +1,10 @@
 # Spoofer Diagnostics
 
-A Windows-first native desktop application for hardware inventory, system checks, and privacy-conscious troubleshooting. It includes a Tkinter GUI, read-only Windows CIM collection, local scan history, and JSON/HTML report export.
+A Windows-first native desktop application for hardware inventory, system checks, and privacy-conscious troubleshooting. It includes a Tkinter GUI, read-only Windows CIM collection, local scan history, and JSON/HTML/text report export.
 
 ## Current status
 
-**v0.4.0 — expanded inventory and redesigned desktop application.** The GUI, hardware inventory views, diagnostic checks, local history, and report exporters are implemented. Windows CI builds and smoke-tests a standalone, single-file Windows executable. Physical Windows 10/11 hardware validation is still required before calling the app production-ready.
+**v0.5.0 — desktop workflow improvements.** The GUI, hardware inventory views, diagnostic checks, local history, and report exporters are implemented. Windows CI builds and smoke-tests a standalone, single-file Windows executable. Physical Windows 10/11 hardware validation is still required before calling the app production-ready.
 
 ## Features
 
@@ -16,7 +16,7 @@ A Windows-first native desktop application for hardware inventory, system checks
 - Native response validation rejects unexpected fields and inconsistent memory/volume values; native failures are isolated from the main scan.
 - Evidence-based checks for device-manager errors, reported disk status, low storage, battery charge, graphics status, and system uptime. Missing/unknown health values remain INFO rather than being presented as healthy or faulty.
 - Local scan history (last 30 scans) under the current Windows user's LocalAppData folder, with privacy-safe hardware snapshots and a two-scan comparison view.
-- Export self-contained JSON and HTML reports.
+- Export self-contained JSON, HTML, and plain-text reports.\n- Search/filter hardware inventory instantly and copy selected rows to the clipboard.\n- Refresh local scan history without restarting the application.
 - Portable fallback for non-Windows systems.
 - No third-party runtime dependencies; the packaged Windows executable includes its runtime dependencies.
 
