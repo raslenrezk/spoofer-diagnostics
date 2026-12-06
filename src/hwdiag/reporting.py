@@ -9,7 +9,7 @@ from typing import Any
 
 def build_report(inventory: dict[str, Any]) -> dict[str, Any]:
     return {
-        "schema_version": "1.1",
+        "schema_version": "1.2",
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "application": "Spoofer Diagnostics",
         "mode": "read_only",
