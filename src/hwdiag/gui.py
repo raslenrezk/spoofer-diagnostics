@@ -411,7 +411,8 @@ class SpooferDiagnosticsApp:
         groups = [("Operating system", inv.get("operating_system", {})),
                   ("Computer", inv.get("computer", {})), ("Processor", inv.get("processor", {})),
                   ("Motherboard", inv.get("baseboard", {})), ("BIOS", inv.get("bios", {})),
-                  ("TPM", inv.get("tpm", {})), ("Platform security", {"Secure Boot": inv.get("secure_boot")})]
+                  ("TPM", inv.get("tpm", {})), ("Platform security", {"Secure Boot": inv.get("secure_boot")}),
+                  ("Collection availability", inv.get("collection_errors", {}))]
         if native:
             groups.append(("Native system", {key: value for key, value in native.items() if key != "volumes"}))
             groups += [("Native storage volume", item) for item in native.get("volumes", [])]
