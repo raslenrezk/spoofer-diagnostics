@@ -26,6 +26,8 @@ class SpooferDiagnosticsApp:
         self.report: dict[str, Any] | None = None
         self._scan_active = False
         self._closing = False
+        self._sort_directions: dict[tuple[str, str], bool] = {}
+        self._check_rows: list[tuple[str, str, str]] = []
         self._build_style()
         self._build_layout()
         self._show_history()
@@ -206,7 +208,7 @@ class SpooferDiagnosticsApp:
         holder.pack(fill="both", expand=True, pady=(12, 0))
         tree = ttk.Treeview(holder, columns=columns, show="headings")
         for col, heading in zip(columns, headings):
-            tree.heading(col, text=heading)
+            tree.heading(col, text=heading, command=lambda column=col: self._sort_tree(tree, column))
             tree.column(col, width=220, anchor="w")
         vertical = ttk.Scrollbar(holder, orient="vertical", command=tree.yview)
         horizontal = ttk.Scrollbar(holder, orient="horizontal", command=tree.xview)
@@ -217,6 +219,16 @@ class SpooferDiagnosticsApp:
         holder.rowconfigure(0, weight=1)
         holder.columnconfigure(0, weight=1)
         return tree
+
+    def _sort_tree(self, tree: ttk.Treeview, column: str) -> None:
+        """Sort visible rows by the selected column; clicking again reverses order."""
+        key = (str(tree), column)
+        reverse = self._sort_directions.get(key, False)
+        items = [(tree.set(item, column), item) for item in tree.get_children("")]
+        items.sort(key=lambda pair: pair[0].casefold(), reverse=reverse)
+        for index, (_, item) in enumerate(items):
+            tree.move(item, "", index)
+        self._sort_directions[key] = not reverse
 
     def _build_hardware(self) -> None:
         ttk.Label(self.hardware_tab, text="Collected hardware inventory", style="Heading.TLabel").pack(anchor="w")
@@ -241,6 +253,17 @@ class SpooferDiagnosticsApp:
         ttk.Label(self.diagnostics_tab, text="System checks", style="Heading.TLabel").pack(anchor="w")
         ttk.Label(self.diagnostics_tab, text="Checks are informational and evidence-based; warnings are not automatic diagnoses.",
                   style="Muted.TLabel").pack(anchor="w", pady=(4, 0))
+        filter_bar = ttk.Frame(self.diagnostics_tab)
+        filter_bar.pack(fill="x", pady=(10, 0))
+        ttk.Label(filter_bar, text="Filter checks", style="Muted.TLabel").pack(side="left", padx=(0, 10))
+        self.check_search_var = tk.StringVar()
+        ttk.Entry(filter_bar, textvariable=self.check_search_var).pack(side="left", fill="x", expand=True)
+        self.check_search_var.trace_add("write", lambda *_: self._filter_checks())
+        self.check_status_var = tk.StringVar(value="All statuses")
+        status_filter = ttk.Combobox(filter_bar, textvariable=self.check_status_var, state="readonly",
+                                     values=("All statuses", "OK", "WARNING", "INFO"), width=16)
+        status_filter.pack(side="left", padx=(8, 0))
+        status_filter.bind("<<ComboboxSelected>>", lambda *_: self._filter_checks())
         self.check_summary = {}
         summary_bar = ttk.Frame(self.diagnostics_tab)
         summary_bar.pack(fill="x", pady=(10, 4))
@@ -411,15 +434,28 @@ class SpooferDiagnosticsApp:
             for key, value in values.items():
                 self._hardware_rows.append((category, key, self._format_value(key, value)))
         self._filter_hardware()
+        self._check_rows = [(str(item.get("status", "INFO")).upper(), str(item.get("name", "")),
+                             str(item.get("detail", ""))) for item in report["checks"]]
+        self._filter_checks()
         counts = {status: sum(1 for item in report["checks"] if str(item.get("status", "")).upper() == status)
                   for status in ("OK", "WARNING", "INFO")}
         self.check_summary["ok"].set(str(counts["OK"]))
         self.check_summary["warning"].set(str(counts["WARNING"]))
         self.check_summary["info"].set(str(counts["INFO"]))
         self.check_summary["total"].set(str(len(report["checks"])))
-        for check in report["checks"]:
-            self.check_tree.insert("", "end", values=(check["status"], check["name"], check["detail"]),
-                                   tags=(str(check["status"]).upper(),))
+    def _filter_checks(self) -> None:
+        if not hasattr(self, "check_tree"):
+            return
+        query = self.check_search_var.get().strip().casefold()
+        selected_status = self.check_status_var.get()
+        for item in self.check_tree.get_children():
+            self.check_tree.delete(item)
+        for row in self._check_rows:
+            if selected_status != "All statuses" and row[0] != selected_status:
+                continue
+            if query and query not in " ".join(row).casefold():
+                continue
+            self.check_tree.insert("", "end", values=row, tags=(row[0],))
 
     def _filter_hardware(self) -> None:
         """Filter the collected inventory locally without starting another scan."""
