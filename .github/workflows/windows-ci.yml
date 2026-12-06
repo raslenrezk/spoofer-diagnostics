@@ -7,12 +7,17 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   test-and-build:
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -26,22 +31,32 @@ jobs:
       - name: Verify Tkinter runtime
         run: python -c "import tkinter; print('Tk', tkinter.TkVersion)"
       - name: Build single-file desktop executable
-        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name SpooferDiagnostics --collect-all hwdiag src\hwdiag\__main__.py
+        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name SpooferDiagnostics --collect-all hwdiag src\\hwdiag\\__main__.py
       - name: Verify executable exists
         shell: pwsh
         run: |
-          if (!(Test-Path "dist\SpooferDiagnostics.exe")) { throw "Expected single-file GUI executable was not produced" }
-          $size = (Get-Item "dist\SpooferDiagnostics.exe").Length
+          if (!(Test-Path "dist\\SpooferDiagnostics.exe")) { throw "Expected single-file GUI executable was not produced" }
+          $size = (Get-Item "dist\\SpooferDiagnostics.exe").Length
           if ($size -lt 1000000) { throw "Executable is unexpectedly small ($size bytes)" }
           Write-Host "Executable size: $size bytes"
       - name: Smoke-test packaged GUI startup
         shell: pwsh
         run: |
-          $app = Start-Process -FilePath "dist\SpooferDiagnostics.exe" -PassThru
+          $app = Start-Process -FilePath "dist\\SpooferDiagnostics.exe" -PassThru
           Start-Sleep -Seconds 8
           $app.Refresh()
           if ($app.HasExited) { throw "Packaged desktop application exited during startup (exit code $($app.ExitCode))" }
           Stop-Process -Id $app.Id -Force
+      - name: Publish executable at repository root
+        if: github.event_name == 'push' && github.ref == 'refs/heads/desktop-reliability'
+        shell: pwsh
+        run: |
+          Copy-Item "dist\\SpooferDiagnostics.exe" "SpooferDiagnostics.exe" -Force
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "SpooferDiagnostics.exe"
+          git commit -m "Publish Windows desktop executable" || Write-Host "Executable is already up to date"
+          git push origin HEAD:desktop-reliability
       - name: Upload standalone Windows executable
         uses: actions/upload-artifact@v4
         with:
