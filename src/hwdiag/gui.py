@@ -12,7 +12,7 @@ from typing import Any
 from hwdiag import __version__
 from hwdiag.collectors import collect_inventory
 from hwdiag.diagnostics import run_checks
-from hwdiag.history import load_history, save_scan
+from hwdiag.history import compare_hardware_snapshots, load_history, save_scan
 from hwdiag.reporting import build_report, render_html, render_json
 
 
@@ -157,9 +157,11 @@ class SpooferDiagnosticsApp:
         actions = ttk.Frame(self.reports_tab)
         actions.pack(fill="x", pady=12)
         ttk.Button(actions, text="Export JSON", command=self.export_json).pack(side="left", padx=(0, 8))
-        ttk.Button(actions, text="Export HTML", command=self.export_html).pack(side="left")
+        ttk.Button(actions, text="Export HTML", command=self.export_html).pack(side="left", padx=(0, 8))
+        ttk.Button(actions, text="Compare two scans", command=self.compare_history).pack(side="left")
         self.history_tree = self._tree(self.reports_tab, ("date", "computer", "processor", "checks"),
                                        ("Scan date", "Computer", "Processor", "Checks"))
+        self.history_tree.configure(selectmode="extended")
         self.history_tree.column("date", width=190)
         self.history_tree.column("computer", width=220)
         self.history_tree.column("processor", width=300)
@@ -270,16 +272,60 @@ class SpooferDiagnosticsApp:
     def _show_history(self) -> None:
         for item in self.history_tree.get_children():
             self.history_tree.delete(item)
-        for entry in load_history():
+        for index, entry in enumerate(load_history()):
             computer = entry.get("computer", {})
             cpu = entry.get("processor", {})
             os_info = entry.get("operating_system", {})
-            self.history_tree.insert("", "end", values=(
+            self.history_tree.insert("", "end", iid=str(index), values=(
                 entry.get("generated_at", ""),
                 " ".join(str(x) for x in (computer.get("Manufacturer"), computer.get("Model")) if x),
                 cpu.get("Name", cpu.get("name", "")),
                 entry.get("check_count", 0),
             ))
+
+    def compare_history(self) -> None:
+        selected = self.history_tree.selection()
+        if len(selected) != 2:
+            messagebox.showinfo("Select two scans", "Select exactly two history rows to compare.")
+            return
+        try:
+            indexes = sorted(int(item) for item in selected)
+            entries = load_history()
+            newer, older = entries[indexes[0]], entries[indexes[1]]
+        except (ValueError, IndexError):
+            messagebox.showerror("Comparison unavailable", "The selected history entries could not be loaded.")
+            return
+        old_snapshot = older.get("hardware_snapshot")
+        new_snapshot = newer.get("hardware_snapshot")
+        if not isinstance(old_snapshot, dict) or not isinstance(new_snapshot, dict):
+            messagebox.showinfo("Older scan format", "One of these scans predates hardware snapshot support.")
+            return
+        changes = compare_hardware_snapshots(old_snapshot, new_snapshot)
+        window = tk.Toplevel(self.root)
+        window.title("Hardware snapshot comparison")
+        window.geometry("820x600")
+        window.minsize(620, 420)
+        ttk.Label(window, text="Older scan → Newer scan", style="Heading.TLabel").pack(anchor="w", padx=16, pady=(14, 4))
+        ttk.Label(window, text=f"{older.get('generated_at', 'Unknown date')}  →  {newer.get('generated_at', 'Unknown date')}", style="Muted.TLabel").pack(anchor="w", padx=16, pady=(0, 10))
+        holder = ttk.Frame(window, padding=(16, 0, 16, 16))
+        holder.pack(fill="both", expand=True)
+        output = tk.Text(holder, wrap="word", bg="#182333", fg="#e8eef7", insertbackground="#ffffff", relief="flat", padx=12, pady=12)
+        scrollbar = ttk.Scrollbar(holder, orient="vertical", command=output.yview)
+        output.configure(yscrollcommand=scrollbar.set)
+        output.pack(side="left", fill="both", expand=True)
+        scrollbar.pack(side="right", fill="y")
+        if not changes:
+            output.insert("end", "No differences found in the stored hardware inventory sections.")
+        else:
+            output.insert("end", f"{len(changes)} changed section(s) detected.\n\n")
+            for change in changes:
+                output.insert("end", f"=== {change['category'].replace('_', ' ').title()} ===\n")
+                output.insert("end", "OLDER\n")
+                output.insert("end", json.dumps(change["before"], indent=2, ensure_ascii=False, sort_keys=True))
+                output.insert("end", "\n\nNEWER\n")
+                output.insert("end", json.dumps(change["after"], indent=2, ensure_ascii=False, sort_keys=True))
+                output.insert("end", "\n\n")
+        output.configure(state="disabled")
 
     def export_json(self) -> None:
         self._export("json")
