@@ -214,7 +214,7 @@ ApplicationWindow {
                                 ColumnLayout {
                                     spacing: 5
                                     Text { text: "Your system, at a glance."; color: "#f0f5fc"; font.pixelSize: 25; font.weight: Font.DemiBold }
-                                    Text { text: diagnostics.reportSummary(); color: "#8294aa"; font.pixelSize: 12 }
+                                    Text { text: diagnostics.summaryText; color: "#8294aa"; font.pixelSize: 12 }
                                 }
                                 Item { Layout.fillWidth: true }
                                 Text { text: "LIVE INVENTORY"; color: "#6d86a3"; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1.5 }
