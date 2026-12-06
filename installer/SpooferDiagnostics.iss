@@ -15,7 +15,6 @@ ArchitecturesAllowed=x64
 ArchitecturesInstallIn64BitMode=x64
 OutputDir=..\dist
 OutputBaseFilename=SpooferDiagnostics-Setup-{#AppVersion}
-SetupIconFile=
 UninstallDisplayIcon={app}\{#AppExeName}
 Compression=lzma2/ultra64
 SolidCompression=yes
