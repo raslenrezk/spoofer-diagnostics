@@ -53,56 +53,67 @@ def collect_windows_inventory() -> dict[str, Any]:
     """Collect non-unique hardware model, capacity, and health data using CIM."""
     script = r"""
 $ErrorActionPreference = 'Stop'
-$os = Get-CimInstance Win32_OperatingSystem |
+$sectionErrors = [ordered]@{}
+function Get-CimSafe {
+  param([string]$Section, [string]$ClassName)
+  try {
+    Get-CimInstance -ClassName $ClassName -ErrorAction Stop
+  } catch {
+    $script:sectionErrors[$Section] = $_.Exception.Message
+    return $null
+  }
+}
+$os = Get-CimSafe 'operating_system' 'Win32_OperatingSystem' |
   Select-Object Caption, Version, BuildNumber, OSArchitecture, LastBootUpTime, InstallDate, WindowsDirectory, SystemDirectory, NumberOfUsers
-$computer = Get-CimInstance Win32_ComputerSystem |
+$computer = Get-CimSafe 'computer' 'Win32_ComputerSystem' |
   Select-Object Manufacturer, Model, SystemType, TotalPhysicalMemory, NumberOfLogicalProcessors, HypervisorPresent, PCSystemType, DomainRole, AutomaticManagedPagefile
-$processors = @(Get-CimInstance Win32_Processor |
+$processors = @(Get-CimSafe 'processors' 'Win32_Processor' |
   Select-Object Name, Manufacturer, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed, CurrentClockSpeed, L2CacheSize, L3CacheSize, Architecture, Family, Stepping, VirtualizationFirmwareEnabled, VMMonitorModeExtensions, SecondLevelAddressTranslationExtensions)
 $cpu = if ($processors.Count -gt 0) { $processors[0] } else { $null }
-$board = Get-CimInstance Win32_BaseBoard |
+$board = Get-CimSafe 'baseboard' 'Win32_BaseBoard' |
   Select-Object -First 1 Manufacturer, Product, Version, HostingBoard
-$bios = Get-CimInstance Win32_BIOS |
+$bios = Get-CimSafe 'bios' 'Win32_BIOS' |
   Select-Object -First 1 Manufacturer, SMBIOSBIOSVersion, ReleaseDate, SMBIOSMajorVersion, SMBIOSMinorVersion, BIOSVersion, EmbeddedControllerMajorVersion, EmbeddedControllerMinorVersion
-$graphics = @(Get-CimInstance Win32_VideoController |
+$graphics = @(Get-CimSafe 'graphics' 'Win32_VideoController' |
   Select-Object Name, AdapterCompatibility, VideoProcessor, DriverVersion, DriverDate, VideoModeDescription, CurrentHorizontalResolution, CurrentVerticalResolution, CurrentRefreshRate, CurrentBitsPerPixel, AdapterRAM, Status, Availability)
-$memory = @(Get-CimInstance Win32_PhysicalMemory |
+$memory = @(Get-CimSafe 'memory_modules' 'Win32_PhysicalMemory' |
   Select-Object Manufacturer, Capacity, Speed, ConfiguredClockSpeed, SMBIOSMemoryType, FormFactor, DataWidth, TotalWidth, DeviceLocator, BankLabel, MinVoltage, MaxVoltage, ConfiguredVoltage)
-$disks = @(Get-CimInstance Win32_DiskDrive |
+$disks = @(Get-CimSafe 'disks' 'Win32_DiskDrive' |
   Select-Object Model, Manufacturer, InterfaceType, MediaType, Size, FirmwareRevision, BytesPerSector, Partitions, TotalCylinders, TotalHeads, TotalSectors, TracksPerCylinder, SectorsPerTrack, Status, StatusInfo, Availability)
-$partitions = @(Get-CimInstance Win32_DiskPartition |
+$partitions = @(Get-CimSafe 'partitions' 'Win32_DiskPartition' |
   Select-Object DiskIndex, Index, Type, Bootable, BootPartition, PrimaryPartition, Size, StartingOffset)
-$network = @(Get-CimInstance Win32_NetworkAdapter |
+$network = @(Get-CimSafe 'network_adapters' 'Win32_NetworkAdapter' |
   Where-Object { $_.PhysicalAdapter -eq $true } |
   Select-Object Name, Manufacturer, AdapterType, ProductName, Speed, NetEnabled, PhysicalAdapter, NetConnectionStatus, ServiceName)
-$volumes = @(Get-CimInstance Win32_LogicalDisk |
+$volumes = @(Get-CimSafe 'volumes' 'Win32_LogicalDisk' |
   Where-Object { $_.DriveType -eq 3 } |
   Select-Object DeviceID, VolumeName, FileSystem, Size, FreeSpace, DriveType)
-$audio = @(Get-CimInstance Win32_SoundDevice -ErrorAction SilentlyContinue |
+$audio = @(Get-CimSafe 'audio_devices' 'Win32_SoundDevice' |
   Select-Object Name, Manufacturer, ProductName, Status, Availability)
-$usb = @(Get-CimInstance Win32_USBController -ErrorAction SilentlyContinue |
+$usb = @(Get-CimSafe 'usb_controllers' 'Win32_USBController' |
   Select-Object Name, Manufacturer, ProtocolSupported, Status, Availability)
-$monitors = @(Get-CimInstance Win32_DesktopMonitor -ErrorAction SilentlyContinue |
+$monitors = @(Get-CimSafe 'monitors' 'Win32_DesktopMonitor' |
   Select-Object Name, MonitorManufacturer, MonitorType, ScreenWidth, ScreenHeight, PixelsPerXLogicalInch, PixelsPerYLogicalInch, Status, Availability)
-$slots = @(Get-CimInstance Win32_SystemSlot -ErrorAction SilentlyContinue |
+$slots = @(Get-CimSafe 'system_slots' 'Win32_SystemSlot' |
   Select-Object SlotDesignation, SlotType, CurrentUsage, MaxDataWidth, Number, Shared, SupportsHotPlug, Status)
-$deviceIssues = @(Get-CimInstance Win32_PnPEntity |
+$deviceIssues = @(Get-CimSafe 'device_issues' 'Win32_PnPEntity' |
   Where-Object { $_.ConfigManagerErrorCode -ne 0 } |
   Select-Object Name, Manufacturer, ConfigManagerErrorCode, Status)
-$batteries = @(Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue |
+$batteries = @(Get-CimSafe 'batteries' 'Win32_Battery' |
   Select-Object Name, Description, BatteryStatus, Chemistry, DesignCapacity, FullChargeCapacity, EstimatedChargeRemaining, EstimatedRunTime, MaxBatteryError, Status)
 $physicalDisks = @()
 try {
   $physicalDisks = @(Get-PhysicalDisk -ErrorAction Stop |
     Select-Object FriendlyName, MediaType, BusType, Size, HealthStatus, OperationalStatus, FirmwareVersion, SpindleSpeed)
-} catch { $physicalDisks = @() }
+} catch { $physicalDisks = @(); $sectionErrors['physical_disks'] = $_.Exception.Message }
 $tpm = $null
 try {
   $tpm = Get-Tpm -ErrorAction Stop | Select-Object TpmPresent, TpmReady, TpmEnabled, TpmActivated, ManufacturerId, ManufacturerIdTxt, ManufacturerVersion, SpecVersion
-} catch { $tpm = $null }
+} catch { $tpm = $null; $sectionErrors['tpm'] = $_.Exception.Message }
 $secureBoot = $null
-try { $secureBoot = [bool](Confirm-SecureBootUEFI -ErrorAction Stop) } catch { $secureBoot = $null }
+try { $secureBoot = [bool](Confirm-SecureBootUEFI -ErrorAction Stop) } catch { $secureBoot = $null; $sectionErrors['secure_boot'] = $_.Exception.Message }
 $result = [ordered]@{
+  collection_errors = $sectionErrors
   operating_system = $os
   computer = $computer
   processor = $cpu
@@ -132,6 +143,7 @@ $result | ConvertTo-Json -Depth 5 -Compress
         raise RuntimeError("Unexpected response from Windows CIM query")
     return {
         "source": "windows_cim",
+        "collection_errors": data.get("collection_errors") if isinstance(data.get("collection_errors"), dict) else {},
         "operating_system": data.get("operating_system") or {},
         "computer": data.get("computer") or {},
         "processor": data.get("processor") or {},
