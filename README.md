@@ -39,7 +39,7 @@ The collector intentionally excludes serial numbers, SMBIOS UUIDs, MAC addresses
 2. Open the latest successful **Windows CI** run.
 3. Download the `SpooferDiagnostics-Windows-x64` artifact.
 4. Extract the ZIP.
-5. Run `SpooferDiagnostics-Setup-0.6.1.exe` to install the app for the current Windows user, or double-click `SpooferDiagnostics.exe` for portable use.
+5. Run `SpooferDiagnostics-Setup-0.7.0.exe` to install the app for the current Windows user, or double-click `SpooferDiagnostics.exe` for portable use.
 
 The app opens as a normal Windows desktop window. It does not open a browser and does not require Python to be installed on the test PC. The first launch can take a little longer because the one-file executable extracts its bundled runtime. Windows SmartScreen may show an unknown-publisher warning because this project is not code-signed; only run a build you downloaded from this repository and trust.
 
@@ -85,16 +85,16 @@ The standalone executable is written to `dist\SpooferDiagnostics.exe`.
 python -m unittest discover -s tests -v
 ```
 
-GitHub Actions runs the Python unit suite, a live Windows inventory smoke test, configures/builds/tests the C++20 engine with MSVC and CTest, exercises the real Python-to-DLL bridge, verifies Tkinter, builds and launches the packaged GUI, builds the Inno Setup installer, silently installs and uninstalls it, and uploads both outputs as a 30-day workflow artifact. The artifact contains the portable executable and per-user installer; neither is digitally signed.
+GitHub Actions runs the Python unit suite, a live Windows inventory smoke test, configures/builds/tests the C++20 engine with MSVC and CTest, exercises the real Python-to-DLL bridge, loads the Qt Quick/QML interface headlessly, builds and launches the packaged GUI, builds the Inno Setup installer, silently installs and uninstalls it, and uploads both outputs as a 30-day workflow artifact. The artifact contains the portable executable and per-user installer; neither is digitally signed.
 
 ## Known limitations / next development steps
 
 - Hardware checks are informational heuristics, not a replacement for OEM diagnostics or Windows Device Manager.
-- Individual Windows providers can be unavailable or access-restricted; v0.6.1 preserves successful sections and reports unavailable sections explicitly.
+- Individual Windows providers can be unavailable or access-restricted; the current release preserves successful sections and reports unavailable sections explicitly.
 - The portable non-Windows fallback intentionally provides less detail.
 - GPU memory values reported by CIM can be driver-dependent.
 - The per-user installer is unsigned; a trusted code-signing certificate is still required for publisher verification and a clean SmartScreen experience.
-- Validate CIM collection, all hardware categories, exports, and scan history on physical Windows 10 and Windows 11 systems. CI verifies tests, Tkinter availability, and packaged GUI startup, but does not replace physical-device testing.
+- Validate CIM collection, all hardware categories, exports, and scan history on physical Windows 10 and Windows 11 systems. CI verifies tests, Qt Quick/QML loading, and packaged GUI startup, but does not replace physical-device testing.
 - Add additional diagnostic coverage only when it can be collected safely and reliably.
 
 ## Development
