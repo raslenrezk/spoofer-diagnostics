@@ -45,6 +45,7 @@ class CollectorTests(unittest.TestCase):
 
     def test_portable_inventory_has_consistent_sections(self):
         inventory = collect_portable_inventory()
+        self.assertEqual(inventory["collection_errors"], {})
         for key in ("disks", "partitions", "network_adapters", "audio_devices",
                     "usb_controllers", "monitors", "system_slots", "volumes",
                     "device_issues", "batteries", "processors", "physical_disks"):
