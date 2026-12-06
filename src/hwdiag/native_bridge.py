@@ -87,8 +87,8 @@ def collect_native_system_facts() -> dict[str, Any] | None:
     if not pointer:
         raise RuntimeError("Native probe failed to allocate its result")
     try:
-        raw = ctypes.string_at(pointer, 1024 * 1024)
-        if len(raw) == 1024 * 1024:
+        raw = ctypes.string_at(pointer)
+        if len(raw) > 1024 * 1024:
             raise ValueError("Native probe output exceeded the 1 MiB limit")
         return parse_native_document(raw.decode("utf-8", errors="strict"))
     finally:
