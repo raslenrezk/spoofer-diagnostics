@@ -1,0 +1,46 @@
+import unittest
+
+from hwdiag.qt_app import DiagnosticsController
+
+
+class QtControllerTests(unittest.TestCase):
+    def setUp(self):
+        self.controller = DiagnosticsController()
+        self.controller._report = {
+            "generated_at": "2026-12-06T00:00:00Z",
+            "inventory": {
+                "processor": {"Name": "Example CPU"},
+                "graphics": [{"Name": "Example GPU"}],
+                "memory_modules": [{"CapacityBytes": 8589934592}],
+                "disks": [{"Model": "Example SSD"}],
+                "native_system": {"physical_memory_total_bytes": 17179869184},
+                "collection_errors": {"audio_devices": "Provider unavailable"},
+            },
+            "checks": [
+                {"name": "TPM", "status": "OK", "detail": "Present and ready"},
+                {"name": "Secure Boot", "status": "WARNING", "detail": "Disabled"},
+            ],
+        }
+
+    def test_view_models_summarize_report_without_losing_diagnostic_state(self):
+        self.controller._build_view_models()
+        self.assertEqual(len(self.controller.summaryCards), 4)
+        self.assertEqual(self.controller.summaryCards[0]["value"], "Example CPU")
+        self.assertEqual(self.controller.summaryCards[2]["value"], "16 GB")
+        self.assertEqual(len(self.controller.diagnosticRows), 2)
+        self.assertIn("graphics", [item["key"] for item in self.controller.hardwareCategories])
+
+    def test_hardware_category_and_filter_are_applied(self):
+        self.controller._build_view_models()
+        self.controller.selectCategory("graphics")
+        self.assertTrue(any(row["value"] == "Example GPU" for row in self.controller.hardwareRows))
+        self.controller.filterHardware("missing-property")
+        self.assertEqual(self.controller.hardwareRows, [])
+
+    def test_failed_collection_is_visible_in_status_and_diagnostic_summary(self):
+        self.controller._build_view_models()
+        self.assertIn("1 partial sections", self.controller.reportSummary())
+
+
+if __name__ == "__main__":
+    unittest.main()
