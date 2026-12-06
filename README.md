@@ -4,13 +4,13 @@ A Windows-first native desktop application for hardware inventory, system checks
 
 ## Current status
 
-**v0.3.1 — native-integrated desktop application.** The GUI, hardware inventory views, diagnostic checks, local history, and report exporters are implemented. Windows CI builds and smoke-tests a standalone, single-file Windows executable. Physical Windows 10/11 hardware validation is still required before calling the app production-ready.
+**v0.4.0 — expanded inventory and redesigned desktop application.** The GUI, hardware inventory views, diagnostic checks, local history, and report exporters are implemented. Windows CI builds and smoke-tests a standalone, single-file Windows executable. Physical Windows 10/11 hardware validation is still required before calling the app production-ready.
 
 ## Features
 
-- Native Windows desktop GUI with Overview, Hardware, Diagnostics, Reports, and About tabs (not a browser app).
+- Native Windows desktop GUI with a redesigned dark interface, left navigation, overview cards, Hardware, Diagnostics, Reports, and About screens (not a browser app).
 - Background scan with progress feedback so the interface remains responsive; failed scans preserve the last successful report.
-- Windows CIM inventory: OS, computer model, CPU, motherboard, BIOS, graphics adapters, memory modules, disks, and physical network adapter models/capabilities.
+- Expanded Windows CIM inventory: OS and platform details; CPU cache, clock, topology and virtualization capabilities; motherboard and BIOS; GPU driver and display modes; per-module RAM configuration; disk models, geometry and partitions; logical volumes; physical network adapters; audio devices; USB controllers; displays; expansion slots; batteries; and Device Manager-reported problem devices.
 - Optional C++20/Win32 engine integrated through a narrow C ABI and Python `ctypes` bridge; reports processor architecture/count, page size, physical/available memory, and fixed-volume capacity.
 - Native DLL discovery works in source and PyInstaller one-file builds; validated native facts supplement rather than replace CIM inventory.
 - Native response validation rejects unexpected fields and inconsistent memory/volume values; native failures are isolated from the main scan.

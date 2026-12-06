@@ -46,8 +46,11 @@ def render_text(report: dict[str, Any]) -> str:
                 lines.append(f"  {key}: {value if value not in (None, '') else 'Not reported'}")
         lines.append("")
     for title, key in [("Graphics", "graphics"), ("Memory modules", "memory_modules"),
-                       ("Disks", "disks"), ("Network adapters", "network_adapters"),
-                       ("Storage volumes", "volumes"), ("Native storage volumes", "native_volumes"), ("Device issues", "device_issues")]:
+                       ("Disks", "disks"), ("Disk partitions", "partitions"), ("Network adapters", "network_adapters"),
+                       ("Audio devices", "audio_devices"), ("USB controllers", "usb_controllers"),
+                       ("Displays and monitors", "monitors"), ("System slots", "system_slots"),
+                       ("Batteries", "batteries"), ("Storage volumes", "volumes"),
+                       ("Native storage volumes", "native_volumes"), ("Device issues", "device_issues")]:
         lines.append(f"[{title}]")
         items = (inventory.get("native_system") or {}).get("volumes", []) if key == "native_volumes" else inventory.get(key, [])
         if not items:
@@ -103,9 +106,11 @@ th{color:#9fc1ff;width:30%}.status{font-weight:700}footer{margin-top:32px;color:
             chunks.append("<tr><td>Not available</td></tr>")
         chunks.append("</table></div>")
     for title, key in [("Graphics", "graphics"), ("Memory modules", "memory_modules"),
-                       ("Disks", "disks"), ("Network adapters", "network_adapters"),
-                       ("Storage volumes", "volumes"), ("Native storage volumes", "native_volumes"),
-                       ("Device issues", "device_issues")]:
+                       ("Disks", "disks"), ("Disk partitions", "partitions"), ("Network adapters", "network_adapters"),
+                       ("Audio devices", "audio_devices"), ("USB controllers", "usb_controllers"),
+                       ("Displays and monitors", "monitors"), ("System slots", "system_slots"),
+                       ("Batteries", "batteries"), ("Storage volumes", "volumes"),
+                       ("Native storage volumes", "native_volumes"), ("Device issues", "device_issues")]:
         chunks.append(f"<h2>{esc(title)}</h2><div class='panel'>")
         items = (inventory.get("native_system") or {}).get("volumes", []) if key == "native_volumes" else inventory.get(key, [])
         if not items:
