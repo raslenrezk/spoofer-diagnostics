@@ -1,14 +1,14 @@
 # Spoofer Diagnostics
 
-A Windows-first native desktop application for hardware inventory, system checks, and privacy-conscious troubleshooting. It includes a Tkinter GUI, read-only Windows CIM collection, local scan history, and JSON/HTML/text report export.
+A Windows-first native desktop application for hardware inventory, system checks, and privacy-conscious troubleshooting. It includes a Qt Quick GUI, read-only Windows CIM collection, local scan history, and JSON/HTML/text report export.
 
 ## Current status
 
-**v0.6.1 — collection resilience and Windows distribution.** The GUI, hardware inventory views, diagnostic checks, local history, and report exporters are implemented. Windows CI builds and smoke-tests a standalone, single-file Windows executable and a per-user Windows installer. Physical Windows 10/11 hardware validation is still required before calling the app production-ready.
+**v0.7.0 — Qt Quick desktop redesign.** The GUI, hardware inventory views, diagnostic checks, local history, and report exporters are implemented. Windows CI builds and smoke-tests a standalone, single-file Windows executable and a per-user Windows installer. Physical Windows 10/11 hardware validation is still required before calling the app production-ready.
 
 ## Features
 
-- Native Windows desktop GUI with a redesigned dark interface, left navigation, overview cards, Hardware, Diagnostics, Reports, and About screens (not a browser app).
+- Modern Qt Quick desktop GUI with a custom dark design system, responsive navigation, hardware inventory, diagnostics, report exports and scan history. The interface is GPU-accelerated and is not a browser app.
 - Background scan with progress feedback so the interface remains responsive; failed scans preserve the last successful report.
 - Independent Windows inventory sections: one inaccessible CIM/provider query is recorded without discarding unrelated hardware results. Partial collection is disclosed in diagnostics and exports.
 - Expanded Windows CIM inventory: OS and platform details; CPU cache, clock, topology and virtualization capabilities; motherboard and BIOS; GPU driver and display modes; per-module RAM configuration; disk models, geometry and partitions; logical volumes; physical network adapters; audio devices; USB controllers; displays; expansion slots; batteries; and Device Manager-reported problem devices.
