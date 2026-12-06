@@ -12,7 +12,7 @@ HISTORY_FILE = APP_DIR / "history.json"
 MAX_HISTORY = 30
 SNAPSHOT_FIELDS = ("operating_system", "computer", "processor", "processors", "baseboard", "bios",
                    "graphics", "memory_modules", "disks", "physical_disks", "network_adapters",
-                   "volumes", "native_system", "tpm", "secure_boot")
+                   "volumes", "native_system", "tpm", "secure_boot", "collection_errors")
 
 
 def load_history() -> list[dict[str, Any]]:
@@ -79,8 +79,19 @@ def compare_hardware_snapshots(older: dict[str, Any], newer: dict[str, Any]) -> 
     if old_source != new_source:
         return [{"category": "collection_source", "before": old_source, "after": new_source}]
 
+    old_errors = older.get("collection_errors")
+    new_errors = newer.get("collection_errors")
+    old_errors = old_errors if isinstance(old_errors, dict) else {}
+    new_errors = new_errors if isinstance(new_errors, dict) else {}
+
     changes: list[dict[str, Any]] = []
     for category in SNAPSHOT_FIELDS:
+        if category == "collection_errors":
+            continue
+        # A failed provider makes that category incomparable. Do not interpret
+        # its empty/partial result as hardware removal or replacement.
+        if category in old_errors or category in new_errors:
+            continue
         # Missing data means "not collected", not "device removed".
         if category not in older or category not in newer:
             continue
@@ -88,4 +99,11 @@ def compare_hardware_snapshots(older: dict[str, Any], newer: dict[str, Any]) -> 
         after = newer[category]
         if json.dumps(before, sort_keys=True, ensure_ascii=False) != json.dumps(after, sort_keys=True, ensure_ascii=False):
             changes.append({"category": category, "before": before, "after": after})
+
+    if old_errors != new_errors:
+        changes.append({
+            "category": "collection_availability",
+            "before": old_errors,
+            "after": new_errors,
+        })
     return changes
