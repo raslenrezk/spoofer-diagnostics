@@ -54,32 +54,42 @@ def collect_windows_inventory() -> dict[str, Any]:
     script = r"""
 $ErrorActionPreference = 'Stop'
 $os = Get-CimInstance Win32_OperatingSystem |
-  Select-Object Caption, Version, BuildNumber, OSArchitecture, LastBootUpTime
+  Select-Object Caption, Version, BuildNumber, OSArchitecture, LastBootUpTime, InstallDate, WindowsDirectory, SystemDirectory, NumberOfUsers
 $computer = Get-CimInstance Win32_ComputerSystem |
-  Select-Object Manufacturer, Model, SystemType, TotalPhysicalMemory
+  Select-Object Manufacturer, Model, SystemType, TotalPhysicalMemory, NumberOfLogicalProcessors, HypervisorPresent, PCSystemType, DomainRole, AutomaticManagedPagefile
 $cpu = Get-CimInstance Win32_Processor |
-  Select-Object -First 1 Name, Manufacturer, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed
+  Select-Object -First 1 Name, Manufacturer, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed, CurrentClockSpeed, L2CacheSize, L3CacheSize, Architecture, Family, Stepping, VirtualizationFirmwareEnabled, VMMonitorModeExtensions, SecondLevelAddressTranslationExtensions
 $board = Get-CimInstance Win32_BaseBoard |
-  Select-Object -First 1 Manufacturer, Product, Version
+  Select-Object -First 1 Manufacturer, Product, Version, HostingBoard
 $bios = Get-CimInstance Win32_BIOS |
-  Select-Object -First 1 Manufacturer, SMBIOSBIOSVersion, ReleaseDate
+  Select-Object -First 1 Manufacturer, SMBIOSBIOSVersion, ReleaseDate, SMBIOSMajorVersion, SMBIOSMinorVersion, BIOSVersion, EmbeddedControllerMajorVersion, EmbeddedControllerMinorVersion
 $graphics = @(Get-CimInstance Win32_VideoController |
-  Select-Object Name, AdapterCompatibility, DriverVersion, VideoModeDescription, AdapterRAM, Status)
+  Select-Object Name, AdapterCompatibility, VideoProcessor, DriverVersion, DriverDate, VideoModeDescription, CurrentHorizontalResolution, CurrentVerticalResolution, CurrentRefreshRate, CurrentBitsPerPixel, AdapterRAM, Status, Availability)
 $memory = @(Get-CimInstance Win32_PhysicalMemory |
-  Select-Object Manufacturer, Capacity, Speed, ConfiguredClockSpeed, SMBIOSMemoryType)
+  Select-Object Manufacturer, Capacity, Speed, ConfiguredClockSpeed, SMBIOSMemoryType, FormFactor, DataWidth, TotalWidth, DeviceLocator, BankLabel, MinVoltage, MaxVoltage, ConfiguredVoltage)
 $disks = @(Get-CimInstance Win32_DiskDrive |
-  Select-Object Model, Manufacturer, InterfaceType, MediaType, Size, FirmwareRevision, Status, StatusInfo, Availability)
+  Select-Object Model, Manufacturer, InterfaceType, MediaType, Size, FirmwareRevision, BytesPerSector, Partitions, TotalCylinders, TotalHeads, TotalSectors, TracksPerCylinder, SectorsPerTrack, Status, StatusInfo, Availability)
+$partitions = @(Get-CimInstance Win32_DiskPartition |
+  Select-Object DiskIndex, Index, Type, Bootable, BootPartition, PrimaryPartition, Size, StartingOffset)
 $network = @(Get-CimInstance Win32_NetworkAdapter |
   Where-Object { $_.PhysicalAdapter -eq $true } |
-  Select-Object Name, Manufacturer, AdapterType, Speed, NetEnabled, PhysicalAdapter, NetConnectionStatus)
+  Select-Object Name, Manufacturer, AdapterType, ProductName, Speed, NetEnabled, PhysicalAdapter, NetConnectionStatus, ServiceName)
 $volumes = @(Get-CimInstance Win32_LogicalDisk |
   Where-Object { $_.DriveType -eq 3 } |
   Select-Object DeviceID, VolumeName, FileSystem, Size, FreeSpace, DriveType)
+$audio = @(Get-CimInstance Win32_SoundDevice -ErrorAction SilentlyContinue |
+  Select-Object Name, Manufacturer, ProductName, Status, Availability, DeviceID)
+$usb = @(Get-CimInstance Win32_USBController -ErrorAction SilentlyContinue |
+  Select-Object Name, Manufacturer, ProtocolSupported, Status, Availability)
+$monitors = @(Get-CimInstance Win32_DesktopMonitor -ErrorAction SilentlyContinue |
+  Select-Object Name, MonitorManufacturer, MonitorType, ScreenWidth, ScreenHeight, PixelsPerXLogicalInch, PixelsPerYLogicalInch, Status, Availability)
+$slots = @(Get-CimInstance Win32_SystemSlot -ErrorAction SilentlyContinue |
+  Select-Object SlotDesignation, SlotType, CurrentUsage, MaxDataWidth, Number, Shared, SupportsHotPlug, Status)
 $deviceIssues = @(Get-CimInstance Win32_PnPEntity |
   Where-Object { $_.ConfigManagerErrorCode -ne 0 } |
   Select-Object Name, Manufacturer, ConfigManagerErrorCode, Status)
 $batteries = @(Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue |
-  Select-Object Name, BatteryStatus, EstimatedChargeRemaining, EstimatedRunTime, Status)
+  Select-Object Name, Description, BatteryStatus, Chemistry, DesignCapacity, FullChargeCapacity, EstimatedChargeRemaining, EstimatedRunTime, MaxBatteryError, Status)
 $result = [ordered]@{
   operating_system = $os
   computer = $computer
@@ -89,8 +99,13 @@ $result = [ordered]@{
   graphics = $graphics
   memory_modules = $memory
   disks = $disks
+  partitions = $partitions
   network_adapters = $network
   volumes = $volumes
+  audio_devices = $audio
+  usb_controllers = $usb
+  monitors = $monitors
+  system_slots = $slots
   device_issues = $deviceIssues
   batteries = $batteries
 }
@@ -109,7 +124,12 @@ $result | ConvertTo-Json -Depth 5 -Compress
         "graphics": _as_list(data.get("graphics")),
         "memory_modules": _as_list(data.get("memory_modules")),
         "disks": _as_list(data.get("disks")),
+        "partitions": _as_list(data.get("partitions")),
         "network_adapters": _as_list(data.get("network_adapters")),
+        "audio_devices": _as_list(data.get("audio_devices")),
+        "usb_controllers": _as_list(data.get("usb_controllers")),
+        "monitors": _as_list(data.get("monitors")),
+        "system_slots": _as_list(data.get("system_slots")),
         "volumes": _as_list(data.get("volumes")),
         "device_issues": _as_list(data.get("device_issues")),
         "batteries": _as_list(data.get("batteries")),
