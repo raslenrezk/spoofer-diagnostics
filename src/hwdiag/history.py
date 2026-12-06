@@ -10,6 +10,8 @@ from typing import Any
 APP_DIR = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "SpooferDiagnostics"
 HISTORY_FILE = APP_DIR / "history.json"
 MAX_HISTORY = 30
+SNAPSHOT_FIELDS = ("operating_system", "computer", "processor", "baseboard", "bios",
+                   "graphics", "memory_modules", "disks", "network_adapters", "volumes", "native_system")
 
 
 def load_history() -> list[dict[str, Any]]:
@@ -47,12 +49,14 @@ def save_scan(report: dict[str, Any]) -> None:
     APP_DIR.mkdir(parents=True, exist_ok=True)
     history = _read_history_for_update()
     inventory = report.get("inventory", {})
+    snapshot = {key: inventory.get(key) for key in SNAPSHOT_FIELDS if key in inventory}
     history.insert(0, {
         "generated_at": report.get("generated_at"),
         "computer": inventory.get("computer", {}),
         "processor": inventory.get("processor", {}),
         "operating_system": inventory.get("operating_system", {}),
         "check_count": len(report.get("checks", [])),
+        "hardware_snapshot": snapshot,
     })
     payload = json.dumps(history[:MAX_HISTORY], indent=2, ensure_ascii=False)
     temp = HISTORY_FILE.with_name(f"history.{os.getpid()}.tmp")
@@ -64,3 +68,14 @@ def save_scan(report: dict[str, Any]) -> None:
             temp.unlink(missing_ok=True)
         except OSError:
             pass
+
+
+def compare_hardware_snapshots(older: dict[str, Any], newer: dict[str, Any]) -> list[dict[str, Any]]:
+    """Compare whitelisted non-unique inventory sections between two scans."""
+    changes: list[dict[str, Any]] = []
+    for category in SNAPSHOT_FIELDS:
+        before = older.get(category)
+        after = newer.get(category)
+        if json.dumps(before, sort_keys=True, ensure_ascii=False) != json.dumps(after, sort_keys=True, ensure_ascii=False):
+            changes.append({"category": category, "before": before, "after": after})
+    return changes
