@@ -358,7 +358,13 @@ class SpooferDiagnosticsApp:
         groups += [("Graphics", item) for item in inv.get("graphics", [])]
         groups += [("Memory module", item) for item in inv.get("memory_modules", [])]
         groups += [("Disk", item) for item in inv.get("disks", [])]
+        groups += [("Disk partition", item) for item in inv.get("partitions", [])]
         groups += [("Network adapter", item) for item in inv.get("network_adapters", [])]
+        groups += [("Audio device", item) for item in inv.get("audio_devices", [])]
+        groups += [("USB controller", item) for item in inv.get("usb_controllers", [])]
+        groups += [("Display / monitor", item) for item in inv.get("monitors", [])]
+        groups += [("System expansion slot", item) for item in inv.get("system_slots", [])]
+        groups += [("Battery", item) for item in inv.get("batteries", [])]
         groups += [("Storage volume", item) for item in inv.get("volumes", [])]
         groups += [("Device issue", item) for item in inv.get("device_issues", [])]
         for category, values in groups:
@@ -372,7 +378,7 @@ class SpooferDiagnosticsApp:
     def _format_value(key: str, value: Any) -> str:
         """Format common byte-count fields for people, not raw CIM property names."""
         byte_keys = {"Capacity", "Size", "FreeSpace", "TotalPhysicalMemory",
-                     "physical_memory_bytes", "available_memory_bytes",
+                     "physical_memory_bytes", "available_memory_bytes", "DesignCapacity", "FullChargeCapacity",
                      "total_bytes", "free_bytes"}
         if key in byte_keys and isinstance(value, (int, float)) and value >= 0:
             gib = value / (1024 ** 3)
