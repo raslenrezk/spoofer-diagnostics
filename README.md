@@ -4,13 +4,16 @@ A Windows-first native desktop application for hardware inventory, system checks
 
 ## Current status
 
-**v0.2.0 — native desktop application.** The GUI, hardware inventory views, diagnostic checks, local history, and report exporters are implemented. Windows CI builds and smoke-tests a standalone, single-file Windows executable. Physical Windows 10/11 hardware validation is still required before calling the app production-ready.
+**v0.3.0 — native-integrated desktop application.** The GUI, hardware inventory views, diagnostic checks, local history, and report exporters are implemented. Windows CI builds and smoke-tests a standalone, single-file Windows executable. Physical Windows 10/11 hardware validation is still required before calling the app production-ready.
 
 ## Features
 
 - Native Windows desktop GUI with Overview, Hardware, Diagnostics, Reports, and About tabs (not a browser app).
 - Background scan with progress feedback so the interface remains responsive; failed scans preserve the last successful report.
 - Windows CIM inventory: OS, computer model, CPU, motherboard, BIOS, graphics adapters, memory modules, disks, and physical network adapter models/capabilities.
+- Optional C++20/Win32 engine integrated through a narrow C ABI and Python `ctypes` bridge; reports processor architecture/count, page size, physical/available memory, and fixed-volume capacity.
+- Native DLL discovery works in source and PyInstaller one-file builds; validated native facts supplement rather than replace CIM inventory.
+- Native response validation rejects unexpected fields and inconsistent memory/volume values; native failures are isolated from the main scan.
 - Evidence-based checks for device-manager errors, reported disk status, low storage, battery charge, graphics status, and system uptime. Unknown health values remain INFO rather than being presented as healthy.
 - Local scan history (last 30 scans) under the current Windows user's LocalAppData folder.
 - Export self-contained JSON and HTML reports.
@@ -47,7 +50,7 @@ python -m hwdiag
 
 ## Build a Windows executable yourself
 
-On Windows with Python 3.11 and the Python launcher installed:
+On Windows with Python 3.11, the Python launcher, CMake 3.24+, and Visual Studio C++ Build Tools installed:
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
@@ -62,14 +65,14 @@ The standalone executable is written to `dist\SpooferDiagnostics.exe`.
 python -m unittest discover -s tests -v
 ```
 
-GitHub Actions runs unit tests, verifies Tkinter, builds the one-file GUI executable, checks that the output is present and plausibly sized, launches the packaged GUI for a startup smoke test, and uploads the executable as a 30-day workflow artifact. The artifact is not an installer or a signed release.
+GitHub Actions runs the Python unit suite, configures/builds/tests the C++20 engine with MSVC and CTest, verifies Tkinter, bundles the native DLL into the one-file GUI executable, checks the output, launches the packaged GUI for a startup smoke test, and uploads the executable as a 30-day workflow artifact. The artifact is not an installer or a signed release.
 
 ## Known limitations / next development steps
 
 - Hardware checks are informational heuristics, not a replacement for OEM diagnostics or Windows Device Manager.
 - The portable non-Windows fallback intentionally provides less detail.
 - GPU memory values reported by CIM can be driver-dependent.
-- This is a functional desktop build, not yet a polished signed installer.
+- This is a functional native-integrated desktop build, not yet a polished signed installer.
 - Validate CIM collection, all hardware categories, exports, and scan history on physical Windows 10 and Windows 11 systems. CI verifies tests, Tkinter availability, and packaged GUI startup, but does not replace physical-device testing.
 - Add additional diagnostic coverage only when it can be collected safely and reliably.
 
