@@ -48,6 +48,12 @@ def render_text(report: dict[str, Any]) -> str:
             for key, value in values.items():
                 lines.append(f"  {key}: {value if value not in (None, '') else 'Not reported'}")
         lines.append("")
+    collection_errors = inventory.get("collection_errors")
+    if isinstance(collection_errors, dict) and collection_errors:
+        lines.append("[Partially unavailable inventory sections]")
+        for section, reason in sorted(collection_errors.items()):
+            lines.append(f"  {section}: {reason}")
+        lines.append("")
     for title, key in [("Processor packages", "processors"), ("Physical disk health", "physical_disks"),
                        ("Graphics", "graphics"), ("Memory modules", "memory_modules"),
                        ("Disks", "disks"), ("Disk partitions", "partitions"), ("Network adapters", "network_adapters"),
@@ -111,6 +117,12 @@ th{color:#9fc1ff;width:30%}.status{font-weight:700}footer{margin-top:32px;color:
             chunks.append(f"<tr><th>{esc(key)}</th><td>{esc(value)}</td></tr>")
         if not values:
             chunks.append("<tr><td>Not available</td></tr>")
+        chunks.append("</table></div>")
+    collection_errors = inventory.get("collection_errors")
+    if isinstance(collection_errors, dict) and collection_errors:
+        chunks.append("<h2>Partially unavailable inventory sections</h2><div class='panel'><table>")
+        for section, reason in sorted(collection_errors.items()):
+            chunks.append(f"<tr><th>{esc(section)}</th><td>{esc(reason)}</td></tr>")
         chunks.append("</table></div>")
     for title, key in [("Processor packages", "processors"), ("Physical disk health", "physical_disks"),
                        ("Graphics", "graphics"), ("Memory modules", "memory_modules"),
