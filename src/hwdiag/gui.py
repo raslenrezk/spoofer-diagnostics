@@ -11,10 +11,9 @@ from pathlib import Path
 from typing import Any
 
 from hwdiag import __version__
-from hwdiag.collectors import collect_inventory
-from hwdiag.diagnostics import run_checks
+from hwdiag.service import run_scan
 from hwdiag.history import compare_hardware_snapshots, load_history, save_scan
-from hwdiag.reporting import build_report, render_html, render_json, render_text
+from hwdiag.reporting import render_html, render_json, render_text
 
 
 class SpooferDiagnosticsApp:
@@ -339,10 +338,7 @@ class SpooferDiagnosticsApp:
 
         def worker() -> None:
             try:
-                inventory = collect_inventory()
-                checks = run_checks(inventory)
-                report = build_report(inventory)
-                report["checks"] = checks
+                report = run_scan()
                 error = None
             except Exception as exc:  # surfaced to the UI; no silent failure
                 report, error = None, str(exc)
