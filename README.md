@@ -16,7 +16,9 @@ A Windows-first native desktop application for hardware inventory, system checks
 - Native response validation rejects unexpected fields and inconsistent memory/volume values; native failures are isolated from the main scan.
 - Evidence-based checks for device-manager errors, reported disk status, low storage, battery charge, graphics status, and system uptime. Missing/unknown health values remain INFO rather than being presented as healthy or faulty.
 - Local scan history (last 30 scans) under the current Windows user's LocalAppData folder, with privacy-safe hardware snapshots and a two-scan comparison view.
-- Export self-contained JSON, HTML, and plain-text reports.\n- Search/filter hardware inventory instantly and copy selected rows to the clipboard.\n- Refresh local scan history without restarting the application.
+- Export self-contained JSON, HTML, and plain-text reports.\n- Search/filter hardware inventory instantly and copy selected rows to the clipboard.
+- Inspect processor packages, physical-disk provider health, TPM readiness/version and Secure Boot state where Windows exposes them.
+- Review a diagnostics summary with passed, warning, informational and total check counts.\n- Refresh local scan history without restarting the application.
 - Portable fallback for non-Windows systems.
 - No third-party runtime dependencies; the packaged Windows executable includes its runtime dependencies.
 
