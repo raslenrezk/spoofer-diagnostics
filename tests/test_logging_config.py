@@ -20,10 +20,16 @@ class LoggingConfigTests(unittest.TestCase):
             log_path = configure_logging(Path(directory))
             self.assertEqual(log_path, Path(directory) / "app.log")
             logger = logging.getLogger(LOGGER_NAME)
-            logger.info("scan completed")
-            for handler in logger.handlers:
-                handler.flush()
-            self.assertIn("scan completed", log_path.read_text(encoding="utf-8"))
+            try:
+                logger.info("scan completed")
+                for handler in logger.handlers:
+                    handler.flush()
+                self.assertIn("scan completed", log_path.read_text(encoding="utf-8"))
+            finally:
+                # Windows does not allow TemporaryDirectory to remove an open log file.
+                for handler in list(logger.handlers):
+                    logger.removeHandler(handler)
+                    handler.close()
 
     def test_logging_failure_does_not_raise(self):
         with tempfile.TemporaryDirectory() as directory:
