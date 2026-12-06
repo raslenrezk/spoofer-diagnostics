@@ -1,6 +1,10 @@
+import os
 import unittest
 
-from hwdiag.qt_app import DiagnosticsController
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+os.environ.setdefault("QT_QUICK_BACKEND", "software")
+
+from hwdiag.qt_app import DiagnosticsController, validate_qml_startup
 
 
 class QtControllerTests(unittest.TestCase):
@@ -40,6 +44,9 @@ class QtControllerTests(unittest.TestCase):
     def test_failed_collection_is_visible_in_status_and_diagnostic_summary(self):
         self.controller._build_view_models()
         self.assertIn("1 partial sections", self.controller.reportSummary())
+
+    def test_complete_qml_interface_loads_headlessly(self):
+        self.assertTrue(validate_qml_startup())
 
 
 if __name__ == "__main__":
