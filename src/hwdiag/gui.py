@@ -29,11 +29,11 @@ class SpooferDiagnosticsApp:
         self._sort_directions: dict[tuple[str, str], bool] = {}
         self._check_rows: list[tuple[str, str, str]] = []
         self._scan_results: queue.Queue[tuple[dict[str, Any] | None, str | None]] = queue.Queue()
+        self._poll_scheduled = False
         self._build_style()
         self._build_layout()
         self._show_history()
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
-        self.root.after(100, self._poll_scan_result)
         self.root.after(350, self.scan)
 
     def _build_style(self) -> None:
@@ -331,6 +331,7 @@ class SpooferDiagnosticsApp:
         if self._scan_active or self._closing:
             return
         self._scan_active = True
+        self._schedule_scan_poll()
         self.scan_button.state(["disabled"])
         self.progress.start(12)
         self.status_var.set("Scanning system…")
@@ -346,18 +347,27 @@ class SpooferDiagnosticsApp:
 
         threading.Thread(target=worker, name="hwdiag-inventory-scan", daemon=True).start()
 
+    def _schedule_scan_poll(self) -> None:
+        """Poll only while a scan is active; keep idle UI wakeups at zero."""
+        if self._closing or self._poll_scheduled:
+            return
+        self._poll_scheduled = True
+        self.root.after(100, self._poll_scan_result)
+
     def _poll_scan_result(self) -> None:
         """Consume worker results on Tk's main thread; workers never call Tk APIs."""
+        self._poll_scheduled = False
         if self._closing:
             return
         try:
             report, error = self._scan_results.get_nowait()
         except queue.Empty:
-            pass
-        else:
-            self._scan_finished(report, error)
-        if not self._closing:
-            self.root.after(100, self._poll_scan_result)
+            if self._scan_active:
+                self._schedule_scan_poll()
+            return
+        self._scan_finished(report, error)
+        if self._scan_active:
+            self._schedule_scan_poll()
 
     def _scan_finished(self, report: dict[str, Any] | None, error: str | None) -> None:
         if self._closing:
