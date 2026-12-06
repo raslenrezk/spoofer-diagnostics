@@ -6,8 +6,8 @@ import sys
 from pathlib import Path
 
 from hwdiag import __version__
-from hwdiag.collectors import collect_inventory
-from hwdiag.reporting import build_report, render_json, render_text
+from hwdiag.reporting import render_html, render_json, render_text
+from hwdiag.service import run_scan
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -19,7 +19,7 @@ def _parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     scan = subparsers.add_parser("scan", help="Collect a read-only system inventory")
-    scan.add_argument("--format", choices=("text", "json"), default="text")
+    scan.add_argument("--format", choices=("text", "json", "html"), default="text")
     scan.add_argument("--output", type=Path, help="Write the report to this file")
     return parser
 
@@ -27,8 +27,13 @@ def _parser() -> argparse.ArgumentParser:
 def main() -> int:
     args = _parser().parse_args()
     if args.command == "scan":
-        report = build_report(collect_inventory())
-        rendered = render_json(report) if args.format == "json" else render_text(report)
+        try:
+            report = run_scan()
+        except Exception as exc:
+            print(f"Scan failed: {exc}", file=sys.stderr)
+            return 1
+        renderers = {"text": render_text, "json": render_json, "html": render_html}
+        rendered = renderers[args.format](report)
         if args.output:
             try:
                 args.output.parent.mkdir(parents=True, exist_ok=True)

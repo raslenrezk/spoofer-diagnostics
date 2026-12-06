@@ -4,7 +4,7 @@ A Windows-first native desktop application for hardware inventory, system checks
 
 ## Current status
 
-**v0.6.0 — collection resilience and Windows distribution.** The GUI, hardware inventory views, diagnostic checks, local history, and report exporters are implemented. Windows CI builds and smoke-tests a standalone, single-file Windows executable and a per-user Windows installer. Physical Windows 10/11 hardware validation is still required before calling the app production-ready.
+**v0.6.1 — collection resilience and Windows distribution.** The GUI, hardware inventory views, diagnostic checks, local history, and report exporters are implemented. Windows CI builds and smoke-tests a standalone, single-file Windows executable and a per-user Windows installer. Physical Windows 10/11 hardware validation is still required before calling the app production-ready.
 
 ## Features
 
@@ -16,7 +16,7 @@ A Windows-first native desktop application for hardware inventory, system checks
 - Native DLL discovery works in source and PyInstaller one-file builds; validated native facts supplement rather than replace CIM inventory.
 - Native response validation rejects unexpected fields and inconsistent memory/volume values; native failures are isolated from the main scan.
 - Evidence-based checks for device-manager errors, reported disk status, low storage, battery charge, graphics status, and system uptime. Missing/unknown health values remain INFO rather than being presented as healthy or faulty.
-- Local scan history (last 30 scans) under the current Windows user's LocalAppData folder, with privacy-safe hardware snapshots and a two-scan comparison view.
+- Local scan history (last 30 scans) under the current Windows user's LocalAppData folder, with privacy-safe hardware snapshots and a two-scan comparison view that accounts for incomplete collection.
 - Rotating application logs for troubleshooting unexpected scan, export, and interface errors (`%LOCALAPPDATA%\SpooferDiagnostics\logs\app.log`).
 - Export self-contained JSON, HTML, and plain-text reports.
 - Search/filter hardware inventory instantly and copy selected rows to the clipboard.
@@ -39,7 +39,7 @@ The collector intentionally excludes serial numbers, SMBIOS UUIDs, MAC addresses
 2. Open the latest successful **Windows CI** run.
 3. Download the `SpooferDiagnostics-Windows-x64` artifact.
 4. Extract the ZIP.
-5. Run `SpooferDiagnostics-Setup-0.6.0.exe` to install the app for the current Windows user, or double-click `SpooferDiagnostics.exe` for portable use.
+5. Run `SpooferDiagnostics-Setup-0.6.1.exe` to install the app for the current Windows user, or double-click `SpooferDiagnostics.exe` for portable use.
 
 The app opens as a normal Windows desktop window. It does not open a browser and does not require Python to be installed on the test PC. The first launch can take a little longer because the one-file executable extracts its bundled runtime. Windows SmartScreen may show an unknown-publisher warning because this project is not code-signed; only run a build you downloaded from this repository and trust.
 
@@ -55,6 +55,18 @@ py -3.11 -m venv .venv
 python -m pip install -e .
 python -m hwdiag
 ```
+
+## Generate a command-line report
+
+The `hwdiag` command uses the same scan service and diagnostic checks as the desktop application:
+
+```powershell
+hwdiag scan --format text
+hwdiag scan --format json --output .\reports\system.json
+hwdiag scan --format html --output .\reports\system.html
+```
+
+The CLI supports text, JSON, and self-contained HTML reports. It does not start the desktop interface.
 
 ## Build a Windows executable yourself
 
@@ -78,7 +90,7 @@ GitHub Actions runs the Python unit suite, a live Windows inventory smoke test, 
 ## Known limitations / next development steps
 
 - Hardware checks are informational heuristics, not a replacement for OEM diagnostics or Windows Device Manager.
-- Individual Windows providers can be unavailable or access-restricted; v0.6.0 preserves successful sections and reports unavailable sections explicitly.
+- Individual Windows providers can be unavailable or access-restricted; v0.6.1 preserves successful sections and reports unavailable sections explicitly.
 - The portable non-Windows fallback intentionally provides less detail.
 - GPU memory values reported by CIM can be driver-dependent.
 - The per-user installer is unsigned; a trusted code-signing certificate is still required for publisher verification and a clean SmartScreen experience.

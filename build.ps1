@@ -47,7 +47,7 @@ $InnoCompiler = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
 if (Test-Path $InnoCompiler) {
     & $InnoCompiler "installer\SpooferDiagnostics.iss"
     if ($LASTEXITCODE -ne 0) { throw "Windows installer build failed ($LASTEXITCODE)" }
-    Write-Host "Per-user installer: dist\SpooferDiagnostics-Setup-0.6.0.exe"
+    Write-Host "Per-user installer: dist\SpooferDiagnostics-Setup-0.6.1.exe"
 } else {
     Write-Warning "Inno Setup 6 was not found. The portable executable is ready; install Inno Setup 6 and compile installer\SpooferDiagnostics.iss to also create the installer."
 }
