@@ -9,16 +9,19 @@ A Windows-first native desktop application for hardware inventory, system checks
 ## Features
 
 - Native Windows desktop GUI with a redesigned dark interface, left navigation, overview cards, Hardware, Diagnostics, Reports, and About screens (not a browser app).
-- Background scan with progress feedback so the interface remains responsive; failed scans preserve the last successful report.\n- Independent Windows inventory sections: one inaccessible CIM/provider query is recorded without discarding unrelated hardware results. Partial collection is disclosed in diagnostics and exports.
+- Background scan with progress feedback so the interface remains responsive; failed scans preserve the last successful report.
+- Independent Windows inventory sections: one inaccessible CIM/provider query is recorded without discarding unrelated hardware results. Partial collection is disclosed in diagnostics and exports.
 - Expanded Windows CIM inventory: OS and platform details; CPU cache, clock, topology and virtualization capabilities; motherboard and BIOS; GPU driver and display modes; per-module RAM configuration; disk models, geometry and partitions; logical volumes; physical network adapters; audio devices; USB controllers; displays; expansion slots; batteries; and Device Manager-reported problem devices.
 - Optional C++20/Win32 engine integrated through a narrow C ABI and Python `ctypes` bridge; reports processor architecture/count, page size, physical/available memory, and fixed-volume capacity.
 - Native DLL discovery works in source and PyInstaller one-file builds; validated native facts supplement rather than replace CIM inventory.
 - Native response validation rejects unexpected fields and inconsistent memory/volume values; native failures are isolated from the main scan.
 - Evidence-based checks for device-manager errors, reported disk status, low storage, battery charge, graphics status, and system uptime. Missing/unknown health values remain INFO rather than being presented as healthy or faulty.
 - Local scan history (last 30 scans) under the current Windows user's LocalAppData folder, with privacy-safe hardware snapshots and a two-scan comparison view.
-- Export self-contained JSON, HTML, and plain-text reports.\n- Search/filter hardware inventory instantly and copy selected rows to the clipboard.
+- Export self-contained JSON, HTML, and plain-text reports.
+- Search/filter hardware inventory instantly and copy selected rows to the clipboard.
 - Inspect processor packages, physical-disk provider health, TPM readiness/version and Secure Boot state where Windows exposes them.
-- Review a diagnostics summary with passed, warning, informational and total check counts.\n- Refresh local scan history without restarting the application.
+- Review a diagnostics summary with passed, warning, informational and total check counts.
+- Refresh local scan history without restarting the application.
 - Portable fallback for non-Windows systems.
 - No third-party runtime dependencies; the packaged Windows executable includes its runtime dependencies.
 
@@ -71,7 +74,8 @@ GitHub Actions runs the Python unit suite, configures/builds/tests the C++20 eng
 
 ## Known limitations / next development steps
 
-- Hardware checks are informational heuristics, not a replacement for OEM diagnostics or Windows Device Manager.\n- Individual Windows providers can be unavailable or access-restricted; v0.6.0 preserves successful sections and reports unavailable sections explicitly.
+- Hardware checks are informational heuristics, not a replacement for OEM diagnostics or Windows Device Manager.
+- Individual Windows providers can be unavailable or access-restricted; v0.6.0 preserves successful sections and reports unavailable sections explicitly.
 - The portable non-Windows fallback intentionally provides less detail.
 - GPU memory values reported by CIM can be driver-dependent.
 - This is a functional native-integrated desktop build, not yet a polished signed installer.
