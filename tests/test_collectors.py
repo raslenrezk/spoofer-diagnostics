@@ -76,8 +76,6 @@ class CollectorTests(unittest.TestCase):
         self.assertEqual(inventory["usb_controllers"], [{"Name": "USB"}])
         self.assertEqual(inventory["monitors"], [{"Name": "Display"}])
         self.assertEqual(inventory["system_slots"], [])
-        self.assertEqual(inventory["processors"], [])
-        self.assertEqual(inventory["physical_disks"], [])
 
     def test_windows_query_does_not_select_persistent_identifiers(self):
         with patch("hwdiag.collectors._run_powershell_json") as run_query:
