@@ -57,8 +57,9 @@ $os = Get-CimInstance Win32_OperatingSystem |
   Select-Object Caption, Version, BuildNumber, OSArchitecture, LastBootUpTime, InstallDate, WindowsDirectory, SystemDirectory, NumberOfUsers
 $computer = Get-CimInstance Win32_ComputerSystem |
   Select-Object Manufacturer, Model, SystemType, TotalPhysicalMemory, NumberOfLogicalProcessors, HypervisorPresent, PCSystemType, DomainRole, AutomaticManagedPagefile
-$cpu = Get-CimInstance Win32_Processor |
-  Select-Object -First 1 Name, Manufacturer, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed, CurrentClockSpeed, L2CacheSize, L3CacheSize, Architecture, Family, Stepping, VirtualizationFirmwareEnabled, VMMonitorModeExtensions, SecondLevelAddressTranslationExtensions
+$processors = @(Get-CimInstance Win32_Processor |
+  Select-Object Name, Manufacturer, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed, CurrentClockSpeed, L2CacheSize, L3CacheSize, Architecture, Family, Stepping, VirtualizationFirmwareEnabled, VMMonitorModeExtensions, SecondLevelAddressTranslationExtensions)
+$cpu = if ($processors.Count -gt 0) { $processors[0] } else { $null }
 $board = Get-CimInstance Win32_BaseBoard |
   Select-Object -First 1 Manufacturer, Product, Version, HostingBoard
 $bios = Get-CimInstance Win32_BIOS |
@@ -90,10 +91,22 @@ $deviceIssues = @(Get-CimInstance Win32_PnPEntity |
   Select-Object Name, Manufacturer, ConfigManagerErrorCode, Status)
 $batteries = @(Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue |
   Select-Object Name, Description, BatteryStatus, Chemistry, DesignCapacity, FullChargeCapacity, EstimatedChargeRemaining, EstimatedRunTime, MaxBatteryError, Status)
+$physicalDisks = @()
+try {
+  $physicalDisks = @(Get-PhysicalDisk -ErrorAction Stop |
+    Select-Object FriendlyName, MediaType, BusType, Size, HealthStatus, OperationalStatus, FirmwareVersion, SpindleSpeed)
+} catch { $physicalDisks = @() }
+$tpm = $null
+try {
+  $tpm = Get-Tpm -ErrorAction Stop | Select-Object TpmPresent, TpmReady, TpmEnabled, TpmActivated, ManufacturerId, ManufacturerIdTxt, ManufacturerVersion, SpecVersion
+} catch { $tpm = $null }
+$secureBoot = $null
+try { $secureBoot = [bool](Confirm-SecureBootUEFI -ErrorAction Stop) } catch { $secureBoot = $null }
 $result = [ordered]@{
   operating_system = $os
   computer = $computer
   processor = $cpu
+  processors = $processors
   baseboard = $board
   bios = $bios
   graphics = $graphics
@@ -108,6 +121,9 @@ $result = [ordered]@{
   system_slots = $slots
   device_issues = $deviceIssues
   batteries = $batteries
+  physical_disks = $physicalDisks
+  tpm = $tpm
+  secure_boot = $secureBoot
 }
 $result | ConvertTo-Json -Depth 5 -Compress
 """
@@ -119,6 +135,7 @@ $result | ConvertTo-Json -Depth 5 -Compress
         "operating_system": data.get("operating_system") or {},
         "computer": data.get("computer") or {},
         "processor": data.get("processor") or {},
+        "processors": _as_list(data.get("processors")),
         "baseboard": data.get("baseboard") or {},
         "bios": data.get("bios") or {},
         "graphics": _as_list(data.get("graphics")),
@@ -133,6 +150,9 @@ $result | ConvertTo-Json -Depth 5 -Compress
         "volumes": _as_list(data.get("volumes")),
         "device_issues": _as_list(data.get("device_issues")),
         "batteries": _as_list(data.get("batteries")),
+        "physical_disks": _as_list(data.get("physical_disks")),
+        "tpm": data.get("tpm") or {},
+        "secure_boot": data.get("secure_boot"),
     }
 
 
@@ -148,6 +168,7 @@ def collect_portable_inventory() -> dict[str, Any]:
         },
         "computer": {},
         "processor": {"name": platform.processor()},
+        "processors": [],
         "baseboard": {},
         "bios": {},
         "graphics": [],
@@ -162,6 +183,9 @@ def collect_portable_inventory() -> dict[str, Any]:
         "volumes": [],
         "device_issues": [],
         "batteries": [],
+        "physical_disks": [],
+        "tpm": {},
+        "secure_boot": None,
     }
 
 

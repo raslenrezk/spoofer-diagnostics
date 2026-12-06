@@ -13,7 +13,7 @@ from hwdiag import __version__
 from hwdiag.collectors import collect_inventory
 from hwdiag.diagnostics import run_checks
 from hwdiag.history import compare_hardware_snapshots, load_history, save_scan
-from hwdiag.reporting import build_report, render_html, render_json
+from hwdiag.reporting import build_report, render_html, render_json, render_text
 
 
 class SpooferDiagnosticsApp:
@@ -26,6 +26,8 @@ class SpooferDiagnosticsApp:
         self.report: dict[str, Any] | None = None
         self._scan_active = False
         self._closing = False
+        self._sort_directions: dict[tuple[str, str], bool] = {}
+        self._check_rows: list[tuple[str, str, str]] = []
         self._build_style()
         self._build_layout()
         self._show_history()
@@ -180,7 +182,7 @@ class SpooferDiagnosticsApp:
         fields = [("Operating system", "os"), ("Computer", "computer"),
                   ("Processor", "cpu"), ("Memory", "memory"),
                   ("Graphics", "gpu"), ("Motherboard", "motherboard"),
-                  ("BIOS", "bios"), ("Storage", "storage")]
+                  ("BIOS", "bios"), ("Storage", "storage"), ("Security", "security")]
         for index, (label, key) in enumerate(fields):
             card = ttk.Frame(grid, style="Panel.TFrame", padding=(16, 14))
             card.grid(row=index // 3, column=index % 3, sticky="nsew", padx=5, pady=5)
@@ -206,7 +208,7 @@ class SpooferDiagnosticsApp:
         holder.pack(fill="both", expand=True, pady=(12, 0))
         tree = ttk.Treeview(holder, columns=columns, show="headings")
         for col, heading in zip(columns, headings):
-            tree.heading(col, text=heading)
+            tree.heading(col, text=heading, command=lambda column=col: self._sort_tree(tree, column))
             tree.column(col, width=220, anchor="w")
         vertical = ttk.Scrollbar(holder, orient="vertical", command=tree.yview)
         horizontal = ttk.Scrollbar(holder, orient="horizontal", command=tree.xview)
@@ -218,20 +220,63 @@ class SpooferDiagnosticsApp:
         holder.columnconfigure(0, weight=1)
         return tree
 
+    def _sort_tree(self, tree: ttk.Treeview, column: str) -> None:
+        """Sort visible rows by the selected column; clicking again reverses order."""
+        key = (str(tree), column)
+        reverse = self._sort_directions.get(key, False)
+        items = [(tree.set(item, column), item) for item in tree.get_children("")]
+        items.sort(key=lambda pair: pair[0].casefold(), reverse=reverse)
+        for index, (_, item) in enumerate(items):
+            tree.move(item, "", index)
+        self._sort_directions[key] = not reverse
+
     def _build_hardware(self) -> None:
         ttk.Label(self.hardware_tab, text="Collected hardware inventory", style="Heading.TLabel").pack(anchor="w")
         ttk.Label(self.hardware_tab, text="Only non-unique model and capability information is displayed.",
                   style="Muted.TLabel").pack(anchor="w", pady=(4, 0))
+        toolbar = ttk.Frame(self.hardware_tab)
+        toolbar.pack(fill="x", pady=(12, 0))
+        ttk.Label(toolbar, text="Filter inventory", style="Muted.TLabel").pack(side="left", padx=(0, 10))
+        self.hardware_search_var = tk.StringVar()
+        search = ttk.Entry(toolbar, textvariable=self.hardware_search_var, width=34)
+        search.pack(side="left", fill="x", expand=True)
+        self.hardware_search_var.trace_add("write", lambda *_: self._filter_hardware())
+        ttk.Button(toolbar, text="Copy selected", command=self._copy_hardware_selection).pack(side="left", padx=(8, 0))
+        self._hardware_rows: list[tuple[str, str, str]] = []
         self.hardware_tree = self._tree(self.hardware_tab, ("category", "property", "value"),
                                         ("Category", "Property", "Value"))
-        self.hardware_tree.column("category", width=150)
-        self.hardware_tree.column("property", width=230)
-        self.hardware_tree.column("value", width=500)
+        self.hardware_tree.column("category", width=170)
+        self.hardware_tree.column("property", width=240)
+        self.hardware_tree.column("value", width=560)
 
     def _build_diagnostics(self) -> None:
         ttk.Label(self.diagnostics_tab, text="System checks", style="Heading.TLabel").pack(anchor="w")
         ttk.Label(self.diagnostics_tab, text="Checks are informational and evidence-based; warnings are not automatic diagnoses.",
                   style="Muted.TLabel").pack(anchor="w", pady=(4, 0))
+        filter_bar = ttk.Frame(self.diagnostics_tab)
+        filter_bar.pack(fill="x", pady=(10, 0))
+        ttk.Label(filter_bar, text="Filter checks", style="Muted.TLabel").pack(side="left", padx=(0, 10))
+        self.check_search_var = tk.StringVar()
+        ttk.Entry(filter_bar, textvariable=self.check_search_var).pack(side="left", fill="x", expand=True)
+        self.check_search_var.trace_add("write", lambda *_: self._filter_checks())
+        self.check_status_var = tk.StringVar(value="All statuses")
+        status_filter = ttk.Combobox(filter_bar, textvariable=self.check_status_var, state="readonly",
+                                     values=("All statuses", "OK", "WARNING", "INFO"), width=16)
+        status_filter.pack(side="left", padx=(8, 0))
+        status_filter.bind("<<ComboboxSelected>>", lambda *_: self._filter_checks())
+        self.check_summary = {}
+        summary_bar = ttk.Frame(self.diagnostics_tab)
+        summary_bar.pack(fill="x", pady=(10, 4))
+        for label, key, color in (("PASSED", "ok", "#71d6b0"), ("WARNINGS", "warning", "#f2c879"),
+                                  ("INFO", "info", "#9eb4d1"), ("TOTAL", "total", "#e7eef8")):
+            tile = tk.Frame(summary_bar, bg="#131f31", padx=14, pady=10)
+            tile.pack(side="left", fill="x", expand=True, padx=(0, 8))
+            tk.Label(tile, text=label, bg="#131f31", fg="#8296b1",
+                     font=("Segoe UI Semibold", 8)).pack(anchor="w")
+            value = tk.StringVar(value="—")
+            tk.Label(tile, textvariable=value, bg="#131f31", fg=color,
+                     font=("Segoe UI Semibold", 18)).pack(anchor="w", pady=(3, 0))
+            self.check_summary[key] = value
         self.check_tree = self._tree(self.diagnostics_tab, ("status", "name", "detail"),
                                       ("Status", "Check", "Evidence"))
         self.check_tree.column("status", width=100)
@@ -248,6 +293,8 @@ class SpooferDiagnosticsApp:
         actions.pack(fill="x", pady=12)
         ttk.Button(actions, text="Export JSON", command=self.export_json).pack(side="left", padx=(0, 8))
         ttk.Button(actions, text="Export HTML", command=self.export_html).pack(side="left", padx=(0, 8))
+        ttk.Button(actions, text="Export TXT", command=self.export_text).pack(side="left", padx=(0, 8))
+        ttk.Button(actions, text="Refresh history", command=self._show_history).pack(side="left", padx=(0, 8))
         ttk.Button(actions, text="Compare two scans", command=self.compare_history).pack(side="left")
         self.history_tree = self._tree(self.reports_tab, ("date", "computer", "processor", "checks"),
                                        ("Scan date", "Computer", "Processor", "Checks"))
@@ -344,6 +391,18 @@ class SpooferDiagnosticsApp:
         self.summary["storage"].set(", ".join(disk_names[:2]) +
             (f"  +{len(disk_names) - 2} more" if len(disk_names) > 2 else "")
             if disk_names else "Not reported")
+        tpm = inv.get("tpm") or {}
+        secure_boot = inv.get("secure_boot")
+        security_parts = []
+        if tpm.get("TpmPresent") is True:
+            security_parts.append("TPM ready" if tpm.get("TpmReady") is True else "TPM detected")
+        elif tpm.get("TpmPresent") is False:
+            security_parts.append("No TPM reported")
+        if secure_boot is True:
+            security_parts.append("Secure Boot on")
+        elif secure_boot is False:
+            security_parts.append("Secure Boot off")
+        self.summary["security"].set(" • ".join(security_parts) if security_parts else "Not reported")
 
         for tree in (self.hardware_tree, self.check_tree):
             for item in tree.get_children():
@@ -351,10 +410,13 @@ class SpooferDiagnosticsApp:
         native = inv.get("native_system") or {}
         groups = [("Operating system", inv.get("operating_system", {})),
                   ("Computer", inv.get("computer", {})), ("Processor", inv.get("processor", {})),
-                  ("Motherboard", inv.get("baseboard", {})), ("BIOS", inv.get("bios", {}))]
+                  ("Motherboard", inv.get("baseboard", {})), ("BIOS", inv.get("bios", {})),
+                  ("TPM", inv.get("tpm", {})), ("Platform security", {"Secure Boot": inv.get("secure_boot")})]
         if native:
             groups.append(("Native system", {key: value for key, value in native.items() if key != "volumes"}))
             groups += [("Native storage volume", item) for item in native.get("volumes", [])]
+        groups += [("Processor package", item) for item in inv.get("processors", [])]
+        groups += [("Physical disk health", item) for item in inv.get("physical_disks", [])]
         groups += [("Graphics", item) for item in inv.get("graphics", [])]
         groups += [("Memory module", item) for item in inv.get("memory_modules", [])]
         groups += [("Disk", item) for item in inv.get("disks", [])]
@@ -367,12 +429,57 @@ class SpooferDiagnosticsApp:
         groups += [("Battery", item) for item in inv.get("batteries", [])]
         groups += [("Storage volume", item) for item in inv.get("volumes", [])]
         groups += [("Device issue", item) for item in inv.get("device_issues", [])]
+        self._hardware_rows = []
         for category, values in groups:
             for key, value in values.items():
-                self.hardware_tree.insert("", "end", values=(category, key, self._format_value(key, value)))
-        for check in report["checks"]:
-            self.check_tree.insert("", "end", values=(check["status"], check["name"], check["detail"]),
-                                   tags=(str(check["status"]).upper(),))
+                self._hardware_rows.append((category, key, self._format_value(key, value)))
+        self._filter_hardware()
+        self._check_rows = [(str(item.get("status", "INFO")).upper(), str(item.get("name", "")),
+                             str(item.get("detail", ""))) for item in report["checks"]]
+        self._filter_checks()
+        counts = {status: sum(1 for item in report["checks"] if str(item.get("status", "")).upper() == status)
+                  for status in ("OK", "WARNING", "INFO")}
+        self.check_summary["ok"].set(str(counts["OK"]))
+        self.check_summary["warning"].set(str(counts["WARNING"]))
+        self.check_summary["info"].set(str(counts["INFO"]))
+        self.check_summary["total"].set(str(len(report["checks"])))
+    def _filter_checks(self) -> None:
+        if not hasattr(self, "check_tree"):
+            return
+        query = self.check_search_var.get().strip().casefold()
+        selected_status = self.check_status_var.get()
+        for item in self.check_tree.get_children():
+            self.check_tree.delete(item)
+        for row in self._check_rows:
+            if selected_status != "All statuses" and row[0] != selected_status:
+                continue
+            if query and query not in " ".join(row).casefold():
+                continue
+            self.check_tree.insert("", "end", values=row, tags=(row[0],))
+
+    def _filter_hardware(self) -> None:
+        """Filter the collected inventory locally without starting another scan."""
+        if not hasattr(self, "hardware_tree"):
+            return
+        query = self.hardware_search_var.get().strip().casefold()
+        for item in self.hardware_tree.get_children():
+            self.hardware_tree.delete(item)
+        for row in self._hardware_rows:
+            if not query or query in " ".join(row).casefold():
+                self.hardware_tree.insert("", "end", values=row)
+
+    def _copy_hardware_selection(self) -> None:
+        selected = self.hardware_tree.selection()
+        if not selected:
+            messagebox.showinfo("Nothing selected", "Select one or more inventory rows first.")
+            return
+        lines = []
+        for item in selected:
+            values = self.hardware_tree.item(item, "values")
+            lines.append(" | ".join(str(value) for value in values))
+        self.root.clipboard_clear()
+        self.root.clipboard_append("\n".join(lines))
+        self.status_var.set(f"Copied {len(lines)} inventory row(s) to clipboard")
 
     @staticmethod
     def _format_value(key: str, value: Any) -> str:
@@ -453,17 +560,25 @@ class SpooferDiagnosticsApp:
     def export_html(self) -> None:
         self._export("html")
 
+    def export_text(self) -> None:
+        self._export("txt")
+
     def _export(self, kind: str) -> None:
         if not self.report:
             messagebox.showinfo("No report yet", "Run a scan before exporting a report.")
             return
-        extension = ".json" if kind == "json" else ".html"
+        formats = {
+            "json": (".json", "JSON report", "*.json", render_json),
+            "html": (".html", "HTML report", "*.html", render_html),
+            "txt": (".txt", "Text report", "*.txt", render_text),
+        }
+        extension, label, pattern, renderer = formats[kind]
         path = filedialog.asksaveasfilename(defaultextension=extension,
-            filetypes=[("JSON report", "*.json")] if kind == "json" else [("HTML report", "*.html")],
+            filetypes=[(label, pattern)],
             initialfile=f"spoofer-diagnostics-{datetime.now():%Y%m%d-%H%M%S}{extension}")
         if not path:
             return
-        content = render_json(self.report) if kind == "json" else render_html(self.report)
+        content = renderer(self.report)
         try:
             Path(path).write_text(content + "\n", encoding="utf-8")
             messagebox.showinfo("Export complete", f"Report saved to:\n{path}")

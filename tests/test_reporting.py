@@ -94,6 +94,24 @@ class ReportingTests(unittest.TestCase):
         item = next(check for check in checks if check["name"] == "Battery status")
         self.assertEqual(item["status"], "INFO")
 
+    def test_tpm_secure_boot_and_storage_provider_checks(self):
+        inventory = {
+            "tpm": {"TpmPresent": True, "TpmReady": True, "SpecVersion": "2.0"},
+            "secure_boot": True,
+            "physical_disks": [{"FriendlyName": "Example SSD", "HealthStatus": "Healthy"}],
+        }
+        checks = run_checks(inventory)
+        by_name = {item["name"]: item for item in checks}
+        self.assertEqual(by_name["Trusted Platform Module"]["status"], "OK")
+        self.assertEqual(by_name["UEFI Secure Boot"]["status"], "OK")
+        self.assertEqual(by_name["Storage provider health"]["status"], "OK")
+
+    def test_unavailable_platform_security_is_informational(self):
+        checks = run_checks({"tpm": {}, "secure_boot": None})
+        by_name = {item["name"]: item for item in checks}
+        self.assertEqual(by_name["Trusted Platform Module"]["status"], "INFO")
+        self.assertEqual(by_name["UEFI Secure Boot"]["status"], "INFO")
+
     def test_low_memory_is_warning(self):
         inventory = {**self.inventory, "computer": {"TotalPhysicalMemory": 2 * 1024 ** 3}}
         checks = run_checks(inventory)

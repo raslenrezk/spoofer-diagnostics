@@ -39,6 +39,48 @@ def run_checks(inventory: dict[str, Any]) -> list[dict[str, str]]:
 
     add("Motherboard information", "OK" if board.get("Product") else "INFO",
         str(board.get("Product") or "Board model not reported"))
+
+    processors = inventory.get("processors") or []
+    if len(processors) > 1:
+        add("Processor sockets", "OK", f"{len(processors)} processor package(s) returned by Windows.")
+    elif len(processors) == 1:
+        add("Processor sockets", "OK", "One processor package returned by Windows.")
+    elif cpu:
+        add("Processor sockets", "INFO", "A processor was detected, but package enumeration was unavailable.")
+
+    tpm = inventory.get("tpm") or {}
+    if tpm.get("TpmPresent") is True:
+        tpm_ready = tpm.get("TpmReady")
+        tpm_status = "OK" if tpm_ready is True else ("WARNING" if tpm_ready is False else "INFO")
+        version = tpm.get("SpecVersion") or tpm.get("ManufacturerVersion") or "version not reported"
+        add("Trusted Platform Module", tpm_status,
+            f"TPM present; ready: {tpm_ready if tpm_ready is not None else 'not reported'}; {version}.")
+    elif tpm.get("TpmPresent") is False:
+        add("Trusted Platform Module", "INFO", "Windows reports no TPM. This may be expected on some systems.")
+    else:
+        add("Trusted Platform Module", "INFO", "TPM state is unavailable; this is not evidence of a hardware fault.")
+
+    secure_boot = inventory.get("secure_boot")
+    if secure_boot is True:
+        add("UEFI Secure Boot", "OK", "Windows confirms Secure Boot is enabled.")
+    elif secure_boot is False:
+        add("UEFI Secure Boot", "INFO", "Secure Boot is reported as disabled. This may be intentional or unsupported by the boot mode.")
+    else:
+        add("UEFI Secure Boot", "INFO", "Secure Boot state could not be queried (for example, legacy BIOS boot or restricted firmware access).")
+
+    for physical_disk in inventory.get("physical_disks") or []:
+        health = str(physical_disk.get("HealthStatus") or "").strip().lower()
+        if health in {"healthy"}:
+            result = "OK"
+        elif health in {"warning", "unhealthy"}:
+            result = "WARNING"
+        else:
+            result = "INFO"
+        operational = physical_disk.get("OperationalStatus")
+        add("Storage provider health", result,
+            f"{physical_disk.get('FriendlyName', 'Physical disk')}: {physical_disk.get('HealthStatus') or 'health not reported'}; "
+            f"operational state: {operational if operational is not None else 'not reported'}. "
+            "Provider data is not a substitute for a vendor SMART diagnostic.")
     add("BIOS information", "OK" if bios.get("SMBIOSBIOSVersion") else "INFO",
         str(bios.get("SMBIOSBIOSVersion") or "BIOS version not reported"))
 
