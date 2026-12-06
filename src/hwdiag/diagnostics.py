@@ -189,8 +189,21 @@ def run_checks(inventory: dict[str, Any]) -> list[dict[str, str]]:
     if inventory.get("native_probe_warning"):
         add("Native probe availability", "INFO", str(inventory["native_probe_warning"]))
 
+    collection_errors = inventory.get("collection_errors")
+    if isinstance(collection_errors, dict) and collection_errors:
+        failed_sections = sorted(str(section).replace("_", " ") for section in collection_errors)
+        detail = ", ".join(failed_sections[:12])
+        if len(failed_sections) > 12:
+            detail += f", and {len(failed_sections) - 12} more"
+        add("Partial inventory collection", "INFO",
+            f"Windows could not return data for {len(failed_sections)} section(s): {detail}. "
+            "Other sections were retained; unavailable data is not treated as a device fault.")
+
     if inventory.get("collection_warning"):
         add("Collection method", "WARNING", str(inventory["collection_warning"]))
+    elif isinstance(collection_errors, dict) and collection_errors:
+        add("Collection method", "INFO",
+            "The primary collector completed with one or more unavailable sections; review the partial collection details.")
     else:
         add("Collection method", "OK", "Primary read-only collector completed.")
 

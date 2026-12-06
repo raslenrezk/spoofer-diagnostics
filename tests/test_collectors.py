@@ -45,6 +45,7 @@ class CollectorTests(unittest.TestCase):
 
     def test_portable_inventory_has_consistent_sections(self):
         inventory = collect_portable_inventory()
+        self.assertEqual(inventory["collection_errors"], {})
         for key in ("disks", "partitions", "network_adapters", "audio_devices",
                     "usb_controllers", "monitors", "system_slots", "volumes",
                     "device_issues", "batteries", "processors", "physical_disks"):
@@ -58,6 +59,7 @@ class CollectorTests(unittest.TestCase):
             "physical_disks": {"FriendlyName": "Example SSD", "HealthStatus": "Healthy"},
             "tpm": {"TpmPresent": True, "TpmReady": True, "SpecVersion": "2.0"},
             "secure_boot": True,
+            "collection_errors": {"audio_devices": "Access denied"},
             "partitions": {"DiskIndex": 0, "Size": 1024},
             "audio_devices": {"Name": "Audio"},
             "usb_controllers": [{"Name": "USB"}, None],
@@ -71,6 +73,7 @@ class CollectorTests(unittest.TestCase):
         self.assertEqual(inventory["physical_disks"][0]["HealthStatus"], "Healthy")
         self.assertTrue(inventory["tpm"]["TpmReady"])
         self.assertTrue(inventory["secure_boot"])
+        self.assertEqual(inventory["collection_errors"], {"audio_devices": "Access denied"})
         self.assertEqual(inventory["partitions"], [{"DiskIndex": 0, "Size": 1024}])
         self.assertEqual(inventory["audio_devices"], [{"Name": "Audio"}])
         self.assertEqual(inventory["usb_controllers"], [{"Name": "USB"}])
@@ -82,6 +85,8 @@ class CollectorTests(unittest.TestCase):
             run_query.return_value = {"operating_system": {"Caption": "Windows"}}
             collect_windows_inventory()
         query = run_query.call_args.args[0].lower()
+        self.assertIn("function get-cimsafe", query)
+        self.assertIn("collection_errors = $sectionerrors", query)
         for forbidden in ("serialnumber", "uuid", "macaddress", "pnpdeviceid", "processorid", "systemserialnumber", "productserialnumber"):
             self.assertNotIn(forbidden, query)
 

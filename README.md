@@ -4,23 +4,28 @@ A Windows-first native desktop application for hardware inventory, system checks
 
 ## Current status
 
-**v0.5.0 — desktop workflow improvements.** The GUI, hardware inventory views, diagnostic checks, local history, and report exporters are implemented. Windows CI builds and smoke-tests a standalone, single-file Windows executable. Physical Windows 10/11 hardware validation is still required before calling the app production-ready.
+**v0.6.0 — collection resilience and Windows distribution.** The GUI, hardware inventory views, diagnostic checks, local history, and report exporters are implemented. Windows CI builds and smoke-tests a standalone, single-file Windows executable and a per-user Windows installer. Physical Windows 10/11 hardware validation is still required before calling the app production-ready.
 
 ## Features
 
 - Native Windows desktop GUI with a redesigned dark interface, left navigation, overview cards, Hardware, Diagnostics, Reports, and About screens (not a browser app).
 - Background scan with progress feedback so the interface remains responsive; failed scans preserve the last successful report.
+- Independent Windows inventory sections: one inaccessible CIM/provider query is recorded without discarding unrelated hardware results. Partial collection is disclosed in diagnostics and exports.
 - Expanded Windows CIM inventory: OS and platform details; CPU cache, clock, topology and virtualization capabilities; motherboard and BIOS; GPU driver and display modes; per-module RAM configuration; disk models, geometry and partitions; logical volumes; physical network adapters; audio devices; USB controllers; displays; expansion slots; batteries; and Device Manager-reported problem devices.
 - Optional C++20/Win32 engine integrated through a narrow C ABI and Python `ctypes` bridge; reports processor architecture/count, page size, physical/available memory, and fixed-volume capacity.
 - Native DLL discovery works in source and PyInstaller one-file builds; validated native facts supplement rather than replace CIM inventory.
 - Native response validation rejects unexpected fields and inconsistent memory/volume values; native failures are isolated from the main scan.
 - Evidence-based checks for device-manager errors, reported disk status, low storage, battery charge, graphics status, and system uptime. Missing/unknown health values remain INFO rather than being presented as healthy or faulty.
 - Local scan history (last 30 scans) under the current Windows user's LocalAppData folder, with privacy-safe hardware snapshots and a two-scan comparison view.
-- Export self-contained JSON, HTML, and plain-text reports.\n- Search/filter hardware inventory instantly and copy selected rows to the clipboard.
+- Rotating application logs for troubleshooting unexpected scan, export, and interface errors (`%LOCALAPPDATA%\SpooferDiagnostics\logs\app.log`).
+- Export self-contained JSON, HTML, and plain-text reports.
+- Search/filter hardware inventory instantly and copy selected rows to the clipboard.
 - Inspect processor packages, physical-disk provider health, TPM readiness/version and Secure Boot state where Windows exposes them.
-- Review a diagnostics summary with passed, warning, informational and total check counts.\n- Refresh local scan history without restarting the application.
+- Review a diagnostics summary with passed, warning, informational and total check counts.
+- Refresh local scan history without restarting the application.
 - Portable fallback for non-Windows systems.
 - No third-party runtime dependencies; the packaged Windows executable includes its runtime dependencies.
+- Per-user Windows installer (no administrator rights required) alongside the portable executable.
 
 ## Privacy and safety scope
 
@@ -33,7 +38,8 @@ The collector intentionally excludes serial numbers, SMBIOS UUIDs, MAC addresses
 1. Open the repository's **Actions** tab.
 2. Open the latest successful **Windows CI** run.
 3. Download the `SpooferDiagnostics-Windows-x64` artifact.
-4. Extract the ZIP and double-click `SpooferDiagnostics.exe`.
+4. Extract the ZIP.
+5. Run `SpooferDiagnostics-Setup-0.6.0.exe` to install the app for the current Windows user, or double-click `SpooferDiagnostics.exe` for portable use.
 
 The app opens as a normal Windows desktop window. It does not open a browser and does not require Python to be installed on the test PC. The first launch can take a little longer because the one-file executable extracts its bundled runtime. Windows SmartScreen may show an unknown-publisher warning because this project is not code-signed; only run a build you downloaded from this repository and trust.
 
@@ -67,17 +73,18 @@ The standalone executable is written to `dist\SpooferDiagnostics.exe`.
 python -m unittest discover -s tests -v
 ```
 
-GitHub Actions runs the Python unit suite, configures/builds/tests the C++20 engine with MSVC and CTest, exercises the real Python-to-DLL bridge, verifies Tkinter, bundles the native DLL into the one-file GUI executable, checks the output, launches the packaged GUI for a startup smoke test, and uploads the executable as a 30-day workflow artifact. The artifact is not an installer or a signed release.
+GitHub Actions runs the Python unit suite, a live Windows inventory smoke test, configures/builds/tests the C++20 engine with MSVC and CTest, exercises the real Python-to-DLL bridge, verifies Tkinter, builds and launches the packaged GUI, builds the Inno Setup installer, silently installs and uninstalls it, and uploads both outputs as a 30-day workflow artifact. The artifact contains the portable executable and per-user installer; neither is digitally signed.
 
 ## Known limitations / next development steps
 
 - Hardware checks are informational heuristics, not a replacement for OEM diagnostics or Windows Device Manager.
+- Individual Windows providers can be unavailable or access-restricted; v0.6.0 preserves successful sections and reports unavailable sections explicitly.
 - The portable non-Windows fallback intentionally provides less detail.
 - GPU memory values reported by CIM can be driver-dependent.
-- This is a functional native-integrated desktop build, not yet a polished signed installer.
+- The per-user installer is unsigned; a trusted code-signing certificate is still required for publisher verification and a clean SmartScreen experience.
 - Validate CIM collection, all hardware categories, exports, and scan history on physical Windows 10 and Windows 11 systems. CI verifies tests, Tkinter availability, and packaged GUI startup, but does not replace physical-device testing.
 - Add additional diagnostic coverage only when it can be collected safely and reliably.
 
 ## Development
 
-The Python package is under `src/hwdiag`. The GUI is `gui.py`; collection is `collectors.py`; diagnostic rules are `diagnostics.py`; reports are `reporting.py`; local history is `history.py`.
+The Python package is under `src/hwdiag`. The desktop interface is `gui.py`; scan orchestration is `service.py`; Windows and portable collection is `collectors.py`; diagnostic rules are `diagnostics.py`; reports are `reporting.py`; local history is `history.py`.

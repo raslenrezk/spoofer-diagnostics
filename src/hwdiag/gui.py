@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import json
+import logging
+import queue
 import threading
 import tkinter as tk
 from datetime import datetime
@@ -10,10 +12,10 @@ from pathlib import Path
 from typing import Any
 
 from hwdiag import __version__
-from hwdiag.collectors import collect_inventory
-from hwdiag.diagnostics import run_checks
+from hwdiag.service import run_scan
 from hwdiag.history import compare_hardware_snapshots, load_history, save_scan
-from hwdiag.reporting import build_report, render_html, render_json, render_text
+from hwdiag.reporting import render_html, render_json, render_text
+from hwdiag.logging_config import configure_logging
 
 
 class SpooferDiagnosticsApp:
@@ -28,6 +30,8 @@ class SpooferDiagnosticsApp:
         self._closing = False
         self._sort_directions: dict[tuple[str, str], bool] = {}
         self._check_rows: list[tuple[str, str, str]] = []
+        self._scan_results: queue.Queue[tuple[dict[str, Any] | None, str | None]] = queue.Queue()
+        self._poll_scheduled = False
         self._build_style()
         self._build_layout()
         self._show_history()
@@ -321,6 +325,18 @@ class SpooferDiagnosticsApp:
                 "Use the Export buttons to save a report you choose to share.")
         ttk.Label(self.settings_tab, text=body, justify="left", wraplength=850).pack(anchor="w", pady=14)
 
+    def _report_callback_exception(self, exc_type: type[BaseException],
+                                   value: BaseException, traceback: Any) -> None:
+        logging.getLogger("hwdiag").error(
+            "Unhandled desktop UI callback exception",
+            exc_info=(exc_type, value, traceback),
+        )
+        if not self._closing:
+            messagebox.showerror(
+                "Unexpected application error",
+                "An unexpected interface error occurred. Technical details were saved to the local application log.",
+            )
+
     def _on_close(self) -> None:
         self._closing = True
         self.root.destroy()
@@ -329,6 +345,7 @@ class SpooferDiagnosticsApp:
         if self._scan_active or self._closing:
             return
         self._scan_active = True
+        self._schedule_scan_poll()
         self.scan_button.state(["disabled"])
         self.progress.start(12)
         self.status_var.set("Scanning system…")
@@ -336,19 +353,36 @@ class SpooferDiagnosticsApp:
 
         def worker() -> None:
             try:
-                inventory = collect_inventory()
-                checks = run_checks(inventory)
-                report = build_report(inventory)
-                report["checks"] = checks
+                report = run_scan()
                 error = None
             except Exception as exc:  # surfaced to the UI; no silent failure
+                logging.getLogger("hwdiag").exception("Inventory scan failed")
                 report, error = None, str(exc)
-            try:
-                self.root.after(0, lambda: self._scan_finished(report, error))
-            except tk.TclError:
-                pass  # Window closed while the scan worker was running.
+            self._scan_results.put((report, error))
 
-        threading.Thread(target=worker, daemon=True).start()
+        threading.Thread(target=worker, name="hwdiag-inventory-scan", daemon=True).start()
+
+    def _schedule_scan_poll(self) -> None:
+        """Poll only while a scan is active; keep idle UI wakeups at zero."""
+        if self._closing or self._poll_scheduled:
+            return
+        self._poll_scheduled = True
+        self.root.after(100, self._poll_scan_result)
+
+    def _poll_scan_result(self) -> None:
+        """Consume worker results on Tk's main thread; workers never call Tk APIs."""
+        self._poll_scheduled = False
+        if self._closing:
+            return
+        try:
+            report, error = self._scan_results.get_nowait()
+        except queue.Empty:
+            if self._scan_active:
+                self._schedule_scan_poll()
+            return
+        self._scan_finished(report, error)
+        if self._scan_active:
+            self._schedule_scan_poll()
 
     def _scan_finished(self, report: dict[str, Any] | None, error: str | None) -> None:
         if self._closing:
@@ -364,6 +398,7 @@ class SpooferDiagnosticsApp:
         try:
             save_scan(report)
         except (OSError, ValueError, TypeError) as exc:
+            logging.getLogger("hwdiag").exception("Scan completed but history could not be saved")
             self.status_var.set(f"Scan succeeded; history could not be saved: {exc}")
         self._populate(report)
         self._show_history()
@@ -411,7 +446,8 @@ class SpooferDiagnosticsApp:
         groups = [("Operating system", inv.get("operating_system", {})),
                   ("Computer", inv.get("computer", {})), ("Processor", inv.get("processor", {})),
                   ("Motherboard", inv.get("baseboard", {})), ("BIOS", inv.get("bios", {})),
-                  ("TPM", inv.get("tpm", {})), ("Platform security", {"Secure Boot": inv.get("secure_boot")})]
+                  ("TPM", inv.get("tpm", {})), ("Platform security", {"Secure Boot": inv.get("secure_boot")}),
+                  ("Collection availability", inv.get("collection_errors", {}))]
         if native:
             groups.append(("Native system", {key: value for key, value in native.items() if key != "volumes"}))
             groups += [("Native storage volume", item) for item in native.get("volumes", [])]
@@ -583,10 +619,16 @@ class SpooferDiagnosticsApp:
             Path(path).write_text(content + "\n", encoding="utf-8")
             messagebox.showinfo("Export complete", f"Report saved to:\n{path}")
         except OSError as exc:
+            logging.getLogger("hwdiag").exception("Report export failed")
             messagebox.showerror("Export failed", str(exc))
 
 
 def run_app() -> None:
+    configure_logging()
     root = tk.Tk()
-    SpooferDiagnosticsApp(root)
-    root.mainloop()
+    app = SpooferDiagnosticsApp(root)
+    root.report_callback_exception = app._report_callback_exception
+    try:
+        root.mainloop()
+    finally:
+        logging.shutdown()

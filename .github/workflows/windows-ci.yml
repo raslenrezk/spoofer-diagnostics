@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   test-and-build:
@@ -28,6 +28,10 @@ jobs:
           python -m pip install -e ".[build]"
       - name: Run Python unit tests
         run: python -m unittest discover -s tests -v
+      - name: Smoke-test live Windows inventory collection
+        shell: pwsh
+        run: |
+          python -c "from hwdiag.collectors import collect_windows_inventory; from hwdiag.diagnostics import run_checks; from hwdiag.reporting import build_report, render_json, render_html, render_text; inventory = collect_windows_inventory(); assert inventory['source'] == 'windows_cim'; assert isinstance(inventory.get('collection_errors'), dict); checks = run_checks(inventory); report = build_report(inventory); report['checks'] = checks; assert render_json(report) and render_html(report) and render_text(report); print('Windows inventory sections:', len(inventory)); print('Partial collection sections:', sorted(inventory['collection_errors'])); print('Diagnostic checks:', len(checks))"
       - name: Build and test C++20 native engine
         shell: pwsh
         run: |
@@ -58,20 +62,40 @@ jobs:
           $app.Refresh()
           if ($app.HasExited) { throw "Packaged desktop application exited during startup (exit code $($app.ExitCode))" }
           Stop-Process -Id $app.Id -Force
-      - name: Publish executable at repository root
-        if: github.event_name == 'push' && github.ref == 'refs/heads/desktop-reliability'
+      - name: Build per-user Windows installer
         shell: pwsh
         run: |
-          Copy-Item "dist/SpooferDiagnostics.exe" "SpooferDiagnostics.exe" -Force
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- "SpooferDiagnostics.exe"
-          git commit -m "Publish Windows desktop executable" || Write-Host "Executable is already up to date"
-          git push origin HEAD:desktop-reliability
+          $compiler = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+          if ($compiler) {
+            $compilerPath = $compiler.Source
+          } else {
+            choco install innosetup --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw "Inno Setup installation failed" }
+            $compilerPath = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
+          }
+          if (!(Test-Path $compilerPath)) { throw "Inno Setup compiler was not found: $compilerPath" }
+          & $compilerPath "installer/SpooferDiagnostics.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Windows installer build failed" }
+          if (!(Test-Path "dist/SpooferDiagnostics-Setup-0.6.0.exe")) { throw "Installer output was not produced" }
+      - name: Smoke-test per-user installer and uninstaller
+        shell: pwsh
+        run: |
+          $setup = (Resolve-Path "dist/SpooferDiagnostics-Setup-0.6.0.exe").Path
+          $install = Start-Process -FilePath $setup -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART") -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "Silent per-user installation failed (exit code $($install.ExitCode))" }
+          $installedExe = Join-Path $env:LOCALAPPDATA "Programs\SpooferDiagnostics\SpooferDiagnostics.exe"
+          if (!(Test-Path $installedExe)) { throw "Installed application executable was not found: $installedExe" }
+          $uninstaller = Join-Path (Split-Path $installedExe) "unins000.exe"
+          if (!(Test-Path $uninstaller)) { throw "Expected uninstaller was not created" }
+          $uninstall = Start-Process -FilePath $uninstaller -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART") -Wait -PassThru
+          if ($uninstall.ExitCode -ne 0) { throw "Silent uninstall failed (exit code $($uninstall.ExitCode))" }
+          if (Test-Path $installedExe) { throw "Application files remain after uninstall" }
       - name: Upload standalone Windows executable
         uses: actions/upload-artifact@v4
         with:
           name: SpooferDiagnostics-Windows-x64
-          path: dist/SpooferDiagnostics.exe
+          path: |
+            dist/SpooferDiagnostics.exe
+            dist/SpooferDiagnostics-Setup-0.6.0.exe
           if-no-files-found: error
           retention-days: 30
