@@ -172,6 +172,7 @@ def collect_portable_inventory() -> dict[str, Any]:
     """Collect safe platform details without querying unique identifiers."""
     return {
         "source": "python_platform",
+        "collection_errors": {},
         "operating_system": {
             "system": platform.system(),
             "release": platform.release(),
