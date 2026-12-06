@@ -10,8 +10,9 @@ from typing import Any
 APP_DIR = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "SpooferDiagnostics"
 HISTORY_FILE = APP_DIR / "history.json"
 MAX_HISTORY = 30
-SNAPSHOT_FIELDS = ("operating_system", "computer", "processor", "baseboard", "bios",
-                   "graphics", "memory_modules", "disks", "network_adapters", "volumes", "native_system")
+SNAPSHOT_FIELDS = ("operating_system", "computer", "processor", "processors", "baseboard", "bios",
+                   "graphics", "memory_modules", "disks", "physical_disks", "network_adapters",
+                   "volumes", "native_system", "tpm", "secure_boot")
 
 
 def load_history() -> list[dict[str, Any]]:
