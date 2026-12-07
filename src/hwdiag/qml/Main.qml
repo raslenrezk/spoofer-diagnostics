@@ -356,7 +356,6 @@ ApplicationWindow {
                                 TextField {
                                     id: hardwareSearch
                                     placeholderText: "Search hardware properties…"
-                                    clearButtonEnabled: true
                                     implicitWidth: 280; implicitHeight: 40
                                     color: "#f0f5fc"; placeholderTextColor: "#91a2b7"
                                     selectionColor: "#315f99"; selectedTextColor: "#ffffff"
