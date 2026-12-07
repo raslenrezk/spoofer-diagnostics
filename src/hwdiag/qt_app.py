@@ -78,8 +78,10 @@ CATEGORY_DEFINITIONS = (
     ("Graphics", "graphics"),
     ("Memory modules", "memory_modules"),
     ("Storage devices", "disks"),
+    ("Disk partitions", "partitions"),
     ("Physical disk health", "physical_disks"),
     ("Volumes", "volumes"),
+    ("Native system facts", "native_system"),
     ("Motherboard", "baseboard"),
     ("BIOS / firmware", "bios"),
     ("Network adapters", "network_adapters"),
@@ -230,12 +232,18 @@ class DiagnosticsController(QObject):
         cpu = inventory.get("processor", {}).get("Name", "Not detected")
         gpu_items = inventory.get("graphics", [])
         gpu = gpu_items[0].get("Name", "Not detected") if gpu_items else "Not detected"
-        memory = inventory.get("native_system", {}).get("physical_memory_total_bytes")
-        if memory:
+        native_memory = (inventory.get("native_system") or {}).get("physical_memory_bytes")
+        cim_memory = (inventory.get("computer") or {}).get("TotalPhysicalMemory")
+        memory = native_memory if isinstance(native_memory, (int, float)) and native_memory > 0 else cim_memory
+        if isinstance(memory, (int, float)) and not isinstance(memory, bool) and memory > 0:
             ram = f"{memory / (1024 ** 3):.0f} GB"
         else:
-            modules = inventory.get("memory_modules", [])
-            ram = f"{sum(int(m.get('CapacityBytes') or 0) for m in modules) / (1024 ** 3):.0f} GB" if modules else "Not reported"
+            module_bytes = 0
+            for module in inventory.get("memory_modules", []):
+                capacity = module.get("CapacityBytes", module.get("Capacity"))
+                if isinstance(capacity, (int, float)) and not isinstance(capacity, bool) and capacity > 0:
+                    module_bytes += capacity
+            ram = f"{module_bytes / (1024 ** 3):.0f} GB" if module_bytes else "Not reported"
         storage = inventory.get("disks", [])
         ok = sum(1 for item in checks if str(item.get("status", "")).upper() == "OK")
         warning = sum(1 for item in checks if str(item.get("status", "")).upper() == "WARNING")
