@@ -127,6 +127,7 @@ class DiagnosticsController(QObject):
         self._hardware_rows: list[dict[str, str]] = []
         self._diagnostic_rows: list[dict[str, str]] = []
         self._history_rows: list[dict[str, str]] = []
+        self._comparison_rows: list[dict[str, str]] = []
         self._history_message = "No previous scans yet"
         self._history = load_history()
         self._pool = QThreadPool.globalInstance()
@@ -168,6 +169,10 @@ class DiagnosticsController(QObject):
     @Property(str, notify=historyChanged)
     def historyMessage(self) -> str:
         return self._history_message
+
+    @Property("QVariantList", notify=historyChanged)
+    def comparisonRows(self) -> list[dict[str, str]]:
+        return self._comparison_rows
 
     @Property(str, notify=changed)
     def summaryText(self) -> str:
@@ -317,6 +322,7 @@ class DiagnosticsController(QObject):
 
     def _refresh_history_rows(self) -> None:
         self._history_rows = []
+        self._comparison_rows = []
         for item in self._history:
             computer = item.get("computer") or {}
             processor = item.get("processor") or {}
@@ -336,6 +342,7 @@ class DiagnosticsController(QObject):
 
     @Slot()
     def compareHistory(self) -> None:
+        self._comparison_rows = []
         if len(self._history) < 2:
             self._history_message = "Run another scan to compare hardware history."
         else:
@@ -348,6 +355,14 @@ class DiagnosticsController(QObject):
                 labels = ", ".join(item["category"].replace("_", " ") for item in changes[:5])
                 suffix = f" and {len(changes) - 5} more" if len(changes) > 5 else ""
                 self._history_message = f"{len(changes)} change group(s): {labels}{suffix}"
+                for item in changes:
+                    before = _display_value(item.get("before"))
+                    after = _display_value(item.get("after"))
+                    self._comparison_rows.append({
+                        "category": str(item.get("category", "Unknown")).replace("_", " "),
+                        "before": before if len(before) <= 180 else before[:177] + "…",
+                        "after": after if len(after) <= 180 else after[:177] + "…",
+                    })
         self.historyChanged.emit()
 
     @Slot(str)
