@@ -532,6 +532,33 @@ ApplicationWindow {
                                     Text { anchors.centerIn: parent; visible: diagnostics.historyRows.length === 0; text: "Your scan history will appear here."; color: "#8294aa"; font.pixelSize: 11 }
                                 }
                             }
+                            Surface {
+                                visible: diagnostics.comparisonRows.length > 0
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: Math.min(360, comparisonList.contentHeight + 76)
+                                ColumnLayout {
+                                    anchors.fill: parent; anchors.margins: 16; spacing: 10
+                                    Text { text: "LATEST HARDWARE COMPARISON"; color: "#82a9df"; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1.2 }
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Text { text: "CATEGORY"; color: "#8294aa"; font.pixelSize: 9; font.weight: Font.Bold; Layout.preferredWidth: 130 }
+                                        Text { text: "PREVIOUS"; color: "#8294aa"; font.pixelSize: 9; font.weight: Font.Bold; Layout.fillWidth: true }
+                                        Text { text: "CURRENT"; color: "#8294aa"; font.pixelSize: 9; font.weight: Font.Bold; Layout.fillWidth: true }
+                                    }
+                                    ListView {
+                                        id: comparisonList
+                                        Layout.fillWidth: true; Layout.fillHeight: true; clip: true; spacing: 6
+                                        model: diagnostics.comparisonRows
+                                        delegate: RowLayout {
+                                            required property var modelData
+                                            width: ListView.view.width; height: 44; spacing: 10
+                                            Text { text: modelData.category; color: "#e3ebf5"; font.pixelSize: 10; font.weight: Font.DemiBold; Layout.preferredWidth: 130; elide: Text.ElideRight }
+                                            Text { text: modelData.before; color: "#a1b4cc"; font.pixelSize: 10; Layout.fillWidth: true; elide: Text.ElideRight }
+                                            Text { text: modelData.after; color: "#e1eaf5"; font.pixelSize: 10; Layout.fillWidth: true; elide: Text.ElideRight }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
 
