@@ -58,6 +58,11 @@ jobs:
           $size = (Get-Item "dist/SpooferDiagnostics.exe").Length
           if ($size -lt 1000000) { throw "Executable is unexpectedly small ($size bytes)" }
           Write-Host "Executable size: $size bytes"
+      - name: Publish fresh executable at repository root
+        shell: pwsh
+        run: |
+          Copy-Item -LiteralPath "dist/SpooferDiagnostics.exe" -Destination "SpooferDiagnostics.exe" -Force
+          if (!(Test-Path "SpooferDiagnostics.exe")) { throw "Root desktop executable was not created" }
       - name: Smoke-test packaged GUI startup
         shell: pwsh
         run: |
@@ -101,7 +106,7 @@ jobs:
         with:
           name: SpooferDiagnostics-QtQuick-Windows-x64
           path: |
-            dist/SpooferDiagnostics.exe
+            SpooferDiagnostics.exe
             dist/SpooferDiagnostics-Setup-0.7.0.exe
           if-no-files-found: error
           retention-days: 30
