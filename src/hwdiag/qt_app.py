@@ -296,6 +296,12 @@ class DiagnosticsController(QObject):
         self._hardware_filter = query
         self._refresh_hardware_rows()
 
+    @Slot(str)
+    def copyValue(self, value: str) -> None:
+        """Copy a displayed, already-filtered inventory value to the clipboard."""
+        QApplication.clipboard().setText(value)
+        self._set_status("Hardware value copied to clipboard")
+
     @Slot()
     def refreshHistory(self) -> None:
         self._history = load_history()
