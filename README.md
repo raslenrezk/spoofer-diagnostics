@@ -85,7 +85,7 @@ The standalone executable is written to `dist\SpooferDiagnostics.exe`.
 python -m unittest discover -s tests -v
 ```
 
-GitHub Actions runs the Python unit suite, a live Windows inventory smoke test, configures/builds/tests the C++20 engine with MSVC and CTest, exercises the real Python-to-DLL bridge, loads the Qt Quick/QML interface headlessly, builds and launches the packaged GUI, builds the Inno Setup installer, silently installs and uninstalls it, and uploads both outputs as a 30-day workflow artifact. The artifact contains the portable executable and per-user installer; neither is digitally signed.
+GitHub Actions runs the Python unit suite, a live Windows inventory smoke test, configures/builds/tests the C++20 engine with MSVC and CTest, exercises the real Python-to-DLL bridge, loads the Qt Quick/QML interface headlessly, builds and launches the packaged GUI, builds the Inno Setup installer, silently installs and uninstalls it, and uploads both outputs as a 30-day workflow artifact. The artifact contains the fresh root-level portable executable and per-user installer; neither is digitally signed.
 
 ## Known limitations / next development steps
 
