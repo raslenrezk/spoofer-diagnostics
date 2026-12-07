@@ -326,9 +326,14 @@ class DiagnosticsController(QObject):
         for item in self._history:
             computer = item.get("computer") or {}
             processor = item.get("processor") or {}
+            computer_label = " ".join(
+                str(computer.get(field)).strip()
+                for field in ("Manufacturer", "Model")
+                if computer.get(field)
+            ) or str(computer.get("Name") or "This PC")
             self._history_rows.append({
                 "date": str(item.get("generated_at", "Unknown date")),
-                "computer": str(computer.get("Name", "This PC")),
+                "computer": computer_label,
                 "processor": str(processor.get("Name", "Processor not reported")),
                 "checks": str(item.get("check_count", 0)),
             })
