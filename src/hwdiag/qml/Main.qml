@@ -7,8 +7,8 @@ ApplicationWindow {
     id: window
     width: 1480
     height: 920
-    minimumWidth: 1120
-    minimumHeight: 720
+    minimumWidth: 1024
+    minimumHeight: 680
     visible: true
     title: "Spoofer Diagnostics"
     color: "#0b1018"
@@ -322,12 +322,21 @@ ApplicationWindow {
                                     model: diagnostics.hardwareCategories
                                     delegate: Button {
                                         required property var modelData
-                                        Layout.fillWidth: true; implicitHeight: 40
+                                        width: ListView.view.width; implicitHeight: 42
                                         onClicked: { hardwareCategory = modelData.key; diagnostics.selectCategory(modelData.key) }
-                                        background: Rectangle { radius: 8; color: modelData.key === hardwareCategory ? "#1b2d44" : (parent.hovered ? "#172333" : "transparent") }
+                                        background: Rectangle {
+                                            radius: 9
+                                            color: modelData.key === hardwareCategory ? "#1a304b" : (parent.hovered ? "#152333" : "transparent")
+                                            border.width: modelData.key === hardwareCategory ? 1 : 0
+                                            border.color: "#315783"
+                                            Rectangle { width: 3; radius: 2; anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom; color: "#68a5ff"; visible: modelData.key === hardwareCategory }
+                                        }
                                         contentItem: RowLayout {
-                                            Text { text: modelData.label; color: "#cbd7e5"; font.pixelSize: 11; Layout.fillWidth: true }
-                                            Text { text: modelData.count; color: "#6f849c"; font.pixelSize: 10 }
+                                            spacing: 8
+                                            Text { text: modelData.label; color: modelData.key === hardwareCategory ? "#f1f6ff" : "#c6d3e2"; font.pixelSize: 11; font.weight: modelData.key === hardwareCategory ? Font.DemiBold : Font.Medium; Layout.fillWidth: true; elide: Text.ElideRight }
+                                            Rectangle { radius: 6; color: modelData.key === hardwareCategory ? "#27466a" : "#1a2838"; implicitWidth: 26; implicitHeight: 21
+                                                Text { anchors.centerIn: parent; text: modelData.count; color: modelData.key === hardwareCategory ? "#c7e0ff" : "#9aacc1"; font.pixelSize: 9; font.weight: Font.DemiBold }
+                                            }
                                         }
                                     }
                                 }
@@ -346,10 +355,13 @@ ApplicationWindow {
                                 Item { Layout.fillWidth: true }
                                 TextField {
                                     id: hardwareSearch
-                                    placeholderText: "Filter properties…"
-                                    implicitWidth: 230; implicitHeight: 38
-                                    color: "#e5edf7"; placeholderTextColor: "#647991"
-                                    background: Rectangle { radius: 9; color: "#121d2a"; border.color: "#29394d"; border.width: 1 }
+                                    placeholderText: "Search hardware properties…"
+                                    clearButtonEnabled: true
+                                    implicitWidth: 280; implicitHeight: 40
+                                    color: "#f0f5fc"; placeholderTextColor: "#91a2b7"
+                                    selectionColor: "#315f99"; selectedTextColor: "#ffffff"
+                                    leftPadding: 14; rightPadding: 12
+                                    background: Rectangle { radius: 10; color: "#111c2a"; border.color: parent.activeFocus ? "#4c8fe8" : "#304258"; border.width: parent.activeFocus ? 2 : 1 }
                                     onTextChanged: diagnostics.filterHardware(text)
                                 }
                             }
@@ -359,8 +371,9 @@ ApplicationWindow {
                                     anchors.fill: parent; anchors.margins: 12; spacing: 0
                                     RowLayout {
                                         Layout.fillWidth: true; Layout.preferredHeight: 40
-                                        Text { text: "PROPERTY"; color: "#6f849d"; font.pixelSize: 9; font.weight: Font.Bold; Layout.leftMargin: 12; Layout.fillWidth: true }
-                                        Text { text: "VALUE"; color: "#6f849d"; font.pixelSize: 9; font.weight: Font.Bold; Layout.preferredWidth: parent.width * 0.63 }
+                                        Text { text: "PROPERTY"; color: "#91a5bd"; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1.2; Layout.leftMargin: 14; Layout.fillWidth: true }
+                                        Text { text: "REPORTED VALUE"; color: "#91a5bd"; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1.2; Layout.preferredWidth: parent.width * 0.52 }
+                                        Text { text: "ACTION"; color: "#91a5bd"; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1.2; Layout.preferredWidth: 58 }
                                     }
                                     Rectangle { Layout.fillWidth: true; height: 1; color: "#283648" }
                                     ListView {
@@ -368,19 +381,36 @@ ApplicationWindow {
                                         model: diagnostics.hardwareRows
                                         delegate: Rectangle {
                                             required property var modelData
-                                            width: ListView.view.width; height: 54
-                                            color: index % 2 ? "#101a27" : "#131f2d"
+                                            id: hardwareRow
+                                            width: ListView.view.width; height: 64; radius: 7
+                                            property bool hovered: false
+                                            color: hovered ? "#1a2b40" : (index % 2 ? "#101a27" : "#131f2d")
+                                            border.width: hovered ? 1 : 0
+                                            border.color: "#2c496b"
+                                            HoverHandler { onHoveredChanged: hardwareRow.hovered = hovered }
                                             RowLayout {
-                                                anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
+                                                anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 10; spacing: 12
                                                 ColumnLayout {
-                                                    Layout.fillWidth: true; spacing: 3
-                                                    Text { text: modelData.name; color: "#dce6f2"; font.pixelSize: 11; font.weight: Font.Medium }
-                                                    Text { text: modelData.item; color: "#60758e"; font.pixelSize: 8; font.weight: Font.Bold; font.letterSpacing: 1 }
+                                                    Layout.fillWidth: true; spacing: 4
+                                                    Text { text: modelData.name; color: "#f0f5fc"; font.pixelSize: 12; font.weight: Font.DemiBold; elide: Text.ElideRight; Layout.fillWidth: true }
+                                                    Text { text: modelData.item; color: "#91a5bd"; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1 }
                                                 }
-                                                Text { text: modelData.value; color: "#a9bbd0"; font.pixelSize: 10; wrapMode: Text.Wrap; Layout.preferredWidth: parent.width * 0.62; maximumLineCount: 2; elide: Text.ElideRight }
+                                                Text { text: modelData.value; color: "#e2ebf6"; font.pixelSize: 11; wrapMode: Text.Wrap; Layout.preferredWidth: parent.width * 0.51; maximumLineCount: 2; elide: Text.ElideRight }
+                                                Button {
+                                                    text: "Copy"; implicitWidth: 54; implicitHeight: 28
+                                                    onClicked: diagnostics.copyValue(modelData.value)
+                                                    contentItem: Text { text: parent.text; color: "#bcd8fb"; font.pixelSize: 9; font.weight: Font.DemiBold; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                                                    background: Rectangle { radius: 7; color: parent.hovered ? "#28476a" : "#1b2d43"; border.color: "#304d70"; border.width: 1 }
+                                                }
                                             }
                                         }
-                                        Text { anchors.centerIn: parent; visible: diagnostics.hardwareRows.length === 0; text: "No properties to display"; color: "#6d8097"; font.pixelSize: 12 }
+                                        Column {
+                                            anchors.centerIn: parent; spacing: 7
+                                            visible: diagnostics.hardwareRows.length === 0
+                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: "⌕"; color: "#6fa7ed"; font.pixelSize: 28 }
+                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: hardwareSearch.text.length ? "No matching properties" : "No properties to display"; color: "#d5e0ed"; font.pixelSize: 13; font.weight: Font.DemiBold }
+                                            Text { anchors.horizontalCenter: parent.horizontalCenter; text: hardwareSearch.text.length ? "Try a different search term." : "Run a scan to populate this hardware category."; color: "#91a3b9"; font.pixelSize: 10 }
+                                        }
                                     }
                                 }
                             }
