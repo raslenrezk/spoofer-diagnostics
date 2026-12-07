@@ -56,6 +56,16 @@ class QtControllerTests(unittest.TestCase):
         self.controller.filterHardware("missing-property")
         self.assertEqual(self.controller.hardwareRows, [])
 
+    def test_history_uses_manufacturer_and_model_fields(self):
+        self.controller._history = [{
+            "generated_at": "2026-12-07T10:00:00Z",
+            "computer": {"Manufacturer": "Gigabyte", "Model": "H410M S2H"},
+            "processor": {"Name": "Example CPU"},
+            "check_count": 12,
+        }]
+        self.controller._refresh_history_rows()
+        self.assertEqual(self.controller.historyRows[0]["computer"], "Gigabyte H410M S2H")
+
     def test_history_comparison_exposes_before_and_after_values(self):
         self.controller._history = [
             {"hardware_snapshot": {"_primary_source": "windows_cim", "processor": {"Name": "CPU B"}}},
