@@ -83,7 +83,7 @@ ApplicationWindow {
                 font.weight: Font.DemiBold
                 elide: Text.ElideRight
             }
-            Text { text: meta; color: "#77899f"; font.pixelSize: 11; elide: Text.ElideRight; width: parent.width }
+            Text { text: meta; color: "#8294aa"; font.pixelSize: 11; elide: Text.ElideRight; width: parent.width }
         }
     }
 
@@ -124,7 +124,7 @@ ApplicationWindow {
 
                 Rectangle { Layout.fillWidth: true; Layout.topMargin: 24; Layout.bottomMargin: 22; height: 1; color: "#1d2938" }
 
-                Text { text: "WORKSPACE"; color: "#60748d"; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1.4; Layout.leftMargin: 9; Layout.bottomMargin: 10 }
+                Text { text: "WORKSPACE"; color: "#8294aa"; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1.4; Layout.leftMargin: 9; Layout.bottomMargin: 10 }
                 NavButton { text: "Overview"; glyph: "⌂"; active: currentPage === 0; onClicked: currentPage = 0 }
                 NavButton { text: "Hardware"; glyph: "▦"; active: currentPage === 1; onClicked: currentPage = 1 }
                 NavButton { text: "Diagnostics"; glyph: "⌁"; active: currentPage === 2; onClicked: currentPage = 2 }
@@ -145,11 +145,11 @@ ApplicationWindow {
                             Text { text: diagnostics.busy ? "SCAN IN PROGRESS" : "SYSTEM MONITOR"; color: "#a9bbd0"; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1 }
                         }
                         Text { text: diagnostics.busy ? "Collecting device data…" : "Read-only protection"; color: "#e5edf7"; font.pixelSize: 12; font.weight: Font.DemiBold }
-                        Text { text: "No unique hardware IDs collected"; color: "#71849b"; font.pixelSize: 9 }
+                        Text { text: "No unique hardware IDs collected"; color: "#8294aa"; font.pixelSize: 9 }
                     }
                 }
                 NavButton { Layout.topMargin: 14; text: "About"; glyph: "ⓘ"; active: currentPage === 4; onClicked: currentPage = 4 }
-                Text { text: "VERSION " + diagnostics.version; color: "#52657c"; font.pixelSize: 9; Layout.leftMargin: 9; Layout.topMargin: 12 }
+                Text { text: "VERSION " + diagnostics.version; color: "#8294aa"; font.pixelSize: 9; Layout.leftMargin: 9; Layout.topMargin: 12 }
             }
         }
 
@@ -316,7 +316,7 @@ ApplicationWindow {
                             Layout.preferredWidth: 245; Layout.fillHeight: true; color: "#0e1621"
                             ColumnLayout {
                                 anchors.fill: parent; anchors.margins: 16; spacing: 8
-                                Text { text: "CATEGORIES"; color: "#657a93"; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1.4; Layout.bottomMargin: 8 }
+                                Text { text: "CATEGORIES"; color: "#8294aa"; font.pixelSize: 9; font.weight: Font.Bold; font.letterSpacing: 1.4; Layout.bottomMargin: 8 }
                                 ListView {
                                     Layout.fillWidth: true; Layout.fillHeight: true; clip: true; spacing: 4
                                     model: diagnostics.hardwareCategories
@@ -524,12 +524,12 @@ ApplicationWindow {
                                             anchors.fill: parent; anchors.margins: 13
                                             ColumnLayout { Layout.fillWidth: true; spacing: 3
                                                 Text { text: modelData.computer + " · " + modelData.processor; color: "#e1eaf5"; font.pixelSize: 11; font.weight: Font.DemiBold; elide: Text.ElideRight }
-                                                Text { text: modelData.date; color: "#71859d"; font.pixelSize: 9 }
+                                                Text { text: modelData.date; color: "#8294aa"; font.pixelSize: 9 }
                                             }
                                             Text { text: modelData.checks + " checks"; color: "#91a8c5"; font.pixelSize: 10 }
                                         }
                                     }
-                                    Text { anchors.centerIn: parent; visible: diagnostics.historyRows.length === 0; text: "Your scan history will appear here."; color: "#71859d"; font.pixelSize: 11 }
+                                    Text { anchors.centerIn: parent; visible: diagnostics.historyRows.length === 0; text: "Your scan history will appear here."; color: "#8294aa"; font.pixelSize: 11 }
                                 }
                             }
                         }
