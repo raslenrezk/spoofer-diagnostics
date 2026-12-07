@@ -13,7 +13,7 @@ permissions:
 jobs:
   test-and-build:
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with:
@@ -43,10 +43,14 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Native C++ smoke test failed" }
       - name: Validate Python-to-native DLL bridge
         run: python -c "from hwdiag.native_bridge import collect_native_system_facts; result = collect_native_system_facts(); assert result is not None and result['source'] == 'win32_native'; print(result)"
-      - name: Verify Tkinter runtime
-        run: python -c "import tkinter; print('Tk', tkinter.TkVersion)"
+      - name: Verify Qt Quick runtime and load QML interface
+        shell: pwsh
+        run: |
+          $env:QT_QPA_PLATFORM = "offscreen"
+          $env:QT_QUICK_BACKEND = "software"
+          python -c "from PySide6 import __version__; from hwdiag.qt_app import validate_qml_startup; assert validate_qml_startup(); print('PySide6', __version__, '- QML interface loaded')"
       - name: Build single-file desktop executable
-        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name SpooferDiagnostics --collect-all hwdiag --add-binary "build-native/Release/hwdiag_native.dll;." src/hwdiag/__main__.py
+        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name SpooferDiagnostics --collect-all hwdiag --collect-all PySide6 --collect-all shiboken6 --hidden-import PySide6.QtQuickControls2 --add-data "src/hwdiag/qml;hwdiag/qml" --add-binary "build-native/Release/hwdiag_native.dll;." src/hwdiag/__main__.py
       - name: Verify executable exists
         shell: pwsh
         run: |
@@ -54,9 +58,16 @@ jobs:
           $size = (Get-Item "dist/SpooferDiagnostics.exe").Length
           if ($size -lt 1000000) { throw "Executable is unexpectedly small ($size bytes)" }
           Write-Host "Executable size: $size bytes"
+      - name: Publish fresh executable at repository root
+        shell: pwsh
+        run: |
+          Copy-Item -LiteralPath "dist/SpooferDiagnostics.exe" -Destination "SpooferDiagnostics.exe" -Force
+          if (!(Test-Path "SpooferDiagnostics.exe")) { throw "Root desktop executable was not created" }
       - name: Smoke-test packaged GUI startup
         shell: pwsh
         run: |
+          $env:QT_QPA_PLATFORM = "offscreen"
+          $env:QT_QUICK_BACKEND = "software"
           $app = Start-Process -FilePath "dist/SpooferDiagnostics.exe" -PassThru
           Start-Sleep -Seconds 8
           $app.Refresh()
@@ -76,11 +87,11 @@ jobs:
           if (!(Test-Path $compilerPath)) { throw "Inno Setup compiler was not found: $compilerPath" }
           & $compilerPath "installer/SpooferDiagnostics.iss"
           if ($LASTEXITCODE -ne 0) { throw "Windows installer build failed" }
-          if (!(Test-Path "dist/SpooferDiagnostics-Setup-0.6.1.exe")) { throw "Installer output was not produced" }
+          if (!(Test-Path "dist/SpooferDiagnostics-Setup-0.7.0.exe")) { throw "Installer output was not produced" }
       - name: Smoke-test per-user installer and uninstaller
         shell: pwsh
         run: |
-          $setup = (Resolve-Path "dist/SpooferDiagnostics-Setup-0.6.1.exe").Path
+          $setup = (Resolve-Path "dist/SpooferDiagnostics-Setup-0.7.0.exe").Path
           $install = Start-Process -FilePath $setup -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART") -Wait -PassThru
           if ($install.ExitCode -ne 0) { throw "Silent per-user installation failed (exit code $($install.ExitCode))" }
           $installedExe = Join-Path $env:LOCALAPPDATA "Programs\SpooferDiagnostics\SpooferDiagnostics.exe"
@@ -93,9 +104,9 @@ jobs:
       - name: Upload standalone Windows executable
         uses: actions/upload-artifact@v4
         with:
-          name: SpooferDiagnostics-Windows-x64
+          name: SpooferDiagnostics-QtQuick-Windows-x64
           path: |
-            dist/SpooferDiagnostics.exe
-            dist/SpooferDiagnostics-Setup-0.6.1.exe
+            SpooferDiagnostics.exe
+            dist/SpooferDiagnostics-Setup-0.7.0.exe
           if-no-files-found: error
           retention-days: 30

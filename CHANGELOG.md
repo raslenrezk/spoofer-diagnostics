@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.0 — Qt Quick desktop redesign
+
+- Replace the legacy Tkinter interface with a custom Qt Quick/QML desktop experience.
+- Add a responsive workspace with overview, hardware inventory, diagnostics, report/history, and about screens.
+- Keep Windows collection and report generation in the existing Python service; run scans on a worker thread to keep the UI responsive.
+- Add search/filter for inventory properties, diagnostic summaries, history comparison, and native report export dialogs.
+- Bundle QML assets and PySide6 runtime for standalone Windows distribution.
+- Correct RAM summary fallbacks across native Win32, CIM computer totals, and per-module capacity data.
+- Expose disk partitions and native system facts in the hardware inventory; show before/after values in history comparisons.
+- Improve muted-label contrast throughout the dark interface and correct setup/download documentation.
+
 ## 0.6.1 — Consistent command-line reporting
 
 - Route CLI scans through the shared application scan service so command-line reports include the same diagnostic checks as the desktop app.

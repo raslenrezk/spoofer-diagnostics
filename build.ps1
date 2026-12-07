@@ -35,7 +35,7 @@ if ($LASTEXITCODE -ne 0) { throw "Unit tests failed ($LASTEXITCODE)" }
 if (Test-Path "build") { Remove-Item "build" -Recurse -Force }
 if (Test-Path "dist") { Remove-Item "dist" -Recurse -Force }
 
-& $VenvPython -m PyInstaller --noconfirm --clean --onefile --windowed --name "SpooferDiagnostics" --collect-all hwdiag --add-binary "$NativeDll;." src\hwdiag\__main__.py
+& $VenvPython -m PyInstaller --noconfirm --clean --onefile --windowed --name "SpooferDiagnostics" --collect-all hwdiag --collect-all PySide6 --collect-all shiboken6 --hidden-import PySide6.QtQuickControls2 --add-data "src\hwdiag\qml;hwdiag\qml" --add-binary "$NativeDll;." src\hwdiag\__main__.py
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller build failed ($LASTEXITCODE)" }
 
 $Executable = Join-Path (Get-Location) "dist\SpooferDiagnostics.exe"
@@ -43,15 +43,20 @@ if (-not (Test-Path $Executable)) { throw "Expected executable was not produced:
 $Size = (Get-Item $Executable).Length
 if ($Size -lt 1000000) { throw "Executable is unexpectedly small ($Size bytes)" }
 
+$RootExecutable = Join-Path (Get-Location) "SpooferDiagnostics.exe"
+Copy-Item -LiteralPath $Executable -Destination $RootExecutable -Force
+if (-not (Test-Path $RootExecutable)) { throw "Root desktop executable was not created: $RootExecutable" }
+
 $InnoCompiler = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
 if (Test-Path $InnoCompiler) {
     & $InnoCompiler "installer\SpooferDiagnostics.iss"
     if ($LASTEXITCODE -ne 0) { throw "Windows installer build failed ($LASTEXITCODE)" }
-    Write-Host "Per-user installer: dist\SpooferDiagnostics-Setup-0.6.1.exe"
+    Write-Host "Per-user installer: dist\SpooferDiagnostics-Setup-0.7.0.exe"
 } else {
     Write-Warning "Inno Setup 6 was not found. The portable executable is ready; install Inno Setup 6 and compile installer\SpooferDiagnostics.iss to also create the installer."
 }
 
 Write-Host "Build and tests passed."
-Write-Host "Standalone desktop app: $Executable"
+Write-Host "Standalone desktop app: $RootExecutable"
+Write-Host "Build output: $Executable"
 Write-Host "Copy SpooferDiagnostics.exe to the Windows PC and double-click it, or run the per-user setup installer."
