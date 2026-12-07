@@ -24,7 +24,7 @@ A Windows-first native desktop application for hardware inventory, system checks
 - Review a diagnostics summary with passed, warning, informational and total check counts.
 - Refresh local scan history without restarting the application.
 - Portable fallback for non-Windows systems.
-- No third-party runtime dependencies; the packaged Windows executable includes its runtime dependencies.
+- The packaged Windows executable bundles Python, PySide6/Qt Quick, the application package, QML interface and native DLL; Python does not need to be installed on customer machines.
 - Per-user Windows installer (no administrator rights required) alongside the portable executable.
 
 ## Privacy and safety scope
@@ -37,17 +37,17 @@ The collector intentionally excludes serial numbers, SMBIOS UUIDs, MAC addresses
 
 1. Open the repository's **Actions** tab.
 2. Open the latest successful **Windows CI** run.
-3. Download the `SpooferDiagnostics-Windows-x64` artifact.
+3. Download the `SpooferDiagnostics-QtQuick-Windows-x64` artifact.
 4. Extract the ZIP.
 5. Run `SpooferDiagnostics-Setup-0.7.0.exe` to install the app for the current Windows user, or double-click `SpooferDiagnostics.exe` for portable use.
 
 The app opens as a normal Windows desktop window. It does not open a browser and does not require Python to be installed on the test PC. The first launch can take a little longer because the one-file executable extracts its bundled runtime. Windows SmartScreen may show an unknown-publisher warning because this project is not code-signed; only run a build you downloaded from this repository and trust.
 
-The scan starts automatically when the window opens. You can also click **Run full scan** at any time.
+The scan starts automatically when the window opens. You can also click **Run scan** at any time.
 
 ## Run from source
 
-Install Python 3.11 or newer from python.org and ensure the Tcl/Tk component is included. Then, from the repository directory:
+Install Python 3.11 or newer from python.org. The desktop interface uses PySide6, which is installed with the project dependencies. Then, from the repository directory:
 
 ```powershell
 py -3.11 -m venv .venv
@@ -99,4 +99,4 @@ GitHub Actions runs the Python unit suite, a live Windows inventory smoke test, 
 
 ## Development
 
-The Python package is under `src/hwdiag`. The desktop interface is `gui.py`; scan orchestration is `service.py`; Windows and portable collection is `collectors.py`; diagnostic rules are `diagnostics.py`; reports are `reporting.py`; local history is `history.py`.
+The Python package is under `src/hwdiag`. The desktop entry point is `gui.py`; Qt/QML integration is in `qt_app.py` and `qml/Main.qml`; scan orchestration is `service.py`; Windows and portable collection is `collectors.py`; diagnostic rules are `diagnostics.py`; reports are `reporting.py`; local history is `history.py`; the optional native Windows probe is under `native/`.
