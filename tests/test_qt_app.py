@@ -56,6 +56,18 @@ class QtControllerTests(unittest.TestCase):
         self.controller.filterHardware("missing-property")
         self.assertEqual(self.controller.hardwareRows, [])
 
+    def test_history_comparison_exposes_before_and_after_values(self):
+        self.controller._history = [
+            {"hardware_snapshot": {"_primary_source": "windows_cim", "processor": {"Name": "CPU B"}}},
+            {"hardware_snapshot": {"_primary_source": "windows_cim", "processor": {"Name": "CPU A"}}},
+        ]
+        self.controller.compareHistory()
+        self.assertEqual(len(self.controller.comparisonRows), 1)
+        row = self.controller.comparisonRows[0]
+        self.assertEqual(row["category"], "processor")
+        self.assertIn("CPU A", row["before"])
+        self.assertIn("CPU B", row["after"])
+
     def test_failed_collection_is_visible_in_status_and_diagnostic_summary(self):
         self.controller._build_view_models()
         self.assertIn("1 partial sections", self.controller.reportSummary())
