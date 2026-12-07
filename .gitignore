@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Generated Windows desktop build (download from CI or recreate with build.ps1)
+/SpooferDiagnostics.exe
